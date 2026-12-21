@@ -65,5 +65,8 @@ describe("composer mobile toolbar layout", () => {
     expect(styles).toMatch(
       /\.zss-entry button\.zss-entry-action\s*\{[^}]*background:\s*transparent;[^}]*box-shadow:\s*none;/s,
     );
+    expect(styles).toMatch(
+      /button\.zss-calendar-pull\s*\{[^}]*touch-action:\s*none;[^}]*--zss-calendar-pull-offset/s,
+    );
   });
 });

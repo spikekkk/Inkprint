@@ -38,3 +38,13 @@ export function dateKey(date: Date): string {
     String(date.getDate()).padStart(2, "0"),
   ].join("-");
 }
+
+export function visibleCalendarWeeks<T>(
+  weeks: readonly T[],
+  selectedWeekIndex: number,
+  expanded: boolean,
+): T[] {
+  if (expanded || weeks.length === 0) return [...weeks];
+  const safeIndex = Math.min(Math.max(selectedWeekIndex, 0), weeks.length - 1);
+  return weeks.slice(safeIndex, safeIndex + 1);
+}

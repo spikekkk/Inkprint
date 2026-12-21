@@ -18,6 +18,7 @@ Inkprint is a mobile-first daily journal plugin for Obsidian. It brings quick ca
 - Link daily entries and long-form notes with native Obsidian block links, then review incoming and outgoing context together.
 - Attach any file from the composer. Images show thumbnails, while PDFs, audio, video, and other files follow Obsidian's attachment path and link settings.
 - Pick dates with today, tomorrow, 7-day, 30-day shortcuts, or a full month calendar.
+- On mobile, show the selected week by default and pull down the calendar handle to reveal the full month.
 - Create a standalone long-form note in any folder and apply that folder's template automatically.
 - Browse related entries by tag and search across the workspace.
 - Browse folders and notes in the vault overview, detect templates, rename folders, and create or edit Markdown files. Deletion uses Obsidian's native confirmation and trash settings.
@@ -101,6 +102,7 @@ Inkprint 是一个移动端优先的 Obsidian 日记插件。它把随手记录�
 - 输入框可直接选择并关联其他 Daily 记录或长文，自动插入 Obsidian block link，并在“查看关联”中集中展示双向上下文。
 - 输入框可添加任意附件；图片显示缩略图，PDF、音频、视频和其他文件按 Obsidian 的附件路径与链接设置插入。
 - “未来待办”按钮内置今天、明天、7 天、30 天快捷日期和完整月历。
+- 手机端日历默认只展示所选日期所在的一周，下拉日历把手可展开完整月，上拉可收起回本周。
 - 从输入框创建独立长文，可选择任意目录，并自动套用该目录的 Template。
 - 按标签浏览所有相关记录，并在工作区中搜索。
 - 在文件总览中浏览文件夹、检测 Template、重命名文件夹、新建或编辑 Markdown；删除交由 Obsidian 原生确认与回收站设置处理。

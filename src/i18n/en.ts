@@ -63,6 +63,8 @@ export const en = {
   "journal.subtitleFuture": "{date} · This day has not arrived yet",
   "journal.previousMonth": "Previous month",
   "journal.nextMonth": "Next month",
+  "journal.calendarExpand": "Pull down for full month",
+  "journal.calendarCollapse": "Pull up to show this week",
   "journal.calendarAria": "Journal calendar",
   "journal.timelineAria": "Entries for this day",
   "journal.dayAria": "{date}",

@@ -4,6 +4,7 @@ import {
   normalizePath,
   Notice,
   Platform,
+  setIcon,
   TFile,
   TFolder,
 } from "obsidian";
@@ -18,7 +19,12 @@ import { getIntlLocale, t } from "../i18n";
 import { createEntryShareImage } from "../services/ShareImageService";
 import type { InkprintSettings } from "../settings/defaults";
 import type { AppShell } from "./AppShell";
-import { CalendarMonth, dateKey, type CalendarDay } from "./CalendarMonth";
+import {
+  CalendarMonth,
+  dateKey,
+  visibleCalendarWeeks,
+  type CalendarDay,
+} from "./CalendarMonth";
 import { Composer } from "./Composer";
 import { FutureTaskModal } from "./FutureTaskModal";
 import { getJournalLayout } from "./JournalLayout";
@@ -43,6 +49,7 @@ export class JournalPage {
   private pageTitleHost: HTMLElement | null = null;
   private pageSubtitleHost: HTMLElement | null = null;
   private composer: Composer | null = null;
+  private mobileCalendarExpanded = false;
   private readonly timelineComponents = new Set<Component>();
   private readonly relationPanel: RelationPanel;
 
@@ -190,14 +197,99 @@ export class JournalPage {
       this.settings.weekStartsOn,
     );
     const today = dateKey(new Date());
-
+    const weeks: CalendarDay[][] = [];
     for (let index = 0; index < days.length; index += 7) {
+      weeks.push(days.slice(index, index + 7));
+    }
+    const selectedIndex = days.findIndex((day) => day.key === this.selectedDateKey);
+    const selectedWeekIndex = selectedIndex >= 0 ? Math.floor(selectedIndex / 7) : 0;
+    const visibleWeeks = visibleCalendarWeeks(
+      weeks,
+      selectedWeekIndex,
+      this.mobileCalendarExpanded,
+    );
+    for (const weekDays of visibleWeeks) {
       const week = this.calendarHost.createDiv({ cls: "zss-calendar-week" });
-      const weekDays = days.slice(index, index + 7);
       for (const day of weekDays) {
         this.renderDay(week, day, today);
       }
     }
+    this.renderCalendarPull();
+  }
+
+  private renderCalendarPull(): void {
+    if (!this.calendarHost) return;
+    const expanded = this.mobileCalendarExpanded;
+    const label = t(expanded ? "journal.calendarCollapse" : "journal.calendarExpand");
+    const pull = this.calendarHost.createEl("button", {
+      cls: `zss-calendar-pull${expanded ? " is-expanded" : ""}`,
+      attr: {
+        type: "button",
+        "aria-expanded": String(expanded),
+        "aria-label": label,
+      },
+    });
+    const icon = pull.createSpan({ cls: "zss-calendar-pull-icon" });
+    setIcon(icon, expanded ? "chevrons-up" : "chevrons-down");
+    pull.createSpan({ cls: "zss-calendar-pull-label", text: label });
+    let startY: number | null = null;
+    let dragged = false;
+    let suppressClick = false;
+    const resetDrag = (): void => {
+      startY = null;
+      dragged = false;
+      pull.removeClass("is-dragging");
+      pull.style.removeProperty("--zss-calendar-pull-offset");
+    };
+    pull.addEventListener("pointerdown", (event) => {
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      startY = event.clientY;
+      dragged = false;
+      suppressClick = false;
+      pull.addClass("is-dragging");
+      pull.setPointerCapture?.(event.pointerId);
+    });
+    pull.addEventListener("pointermove", (event) => {
+      if (startY === null) return;
+      const delta = event.clientY - startY;
+      if (Math.abs(delta) > 8) {
+        dragged = true;
+        suppressClick = true;
+      }
+      const offset = expanded
+        ? Math.max(-28, Math.min(18, delta))
+        : Math.max(0, Math.min(30, delta));
+      pull.style.setProperty("--zss-calendar-pull-offset", `${offset}px`);
+    });
+    pull.addEventListener("pointerup", (event) => {
+      if (startY === null) return;
+      const delta = event.clientY - startY;
+      const wasDragged = dragged;
+      resetDrag();
+      if (!wasDragged) return;
+      if (!expanded && delta > 24) this.setMobileCalendarExpanded(true);
+      else if (expanded && delta < -24) this.setMobileCalendarExpanded(false);
+    });
+    pull.addEventListener("pointercancel", () => {
+      resetDrag();
+      suppressClick = false;
+    });
+    pull.addEventListener("click", () => {
+      if (suppressClick) {
+        suppressClick = false;
+        return;
+      }
+      this.setMobileCalendarExpanded(!expanded);
+    });
+  }
+
+  private setMobileCalendarExpanded(expanded: boolean): void {
+    if (this.mobileCalendarExpanded === expanded) return;
+    this.mobileCalendarExpanded = expanded;
+    this.renderCalendar();
+    this.calendarHost
+      ?.querySelector<HTMLButtonElement>(".zss-calendar-pull")
+      ?.focus({ preventScroll: true });
   }
 
   private renderDay(parent: HTMLElement, day: CalendarDay, today: string): void {

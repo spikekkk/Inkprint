@@ -4726,6 +4726,61 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
     padding: 11px 9px;
   }
 
+  button.zss-calendar-pull {
+    width: 100%;
+    min-height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    margin-top: 1px;
+    padding: 5px 8px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--zss-muted);
+    font-size: 11px;
+    font-weight: var(--font-medium);
+    line-height: 1.2;
+    touch-action: none;
+    transform: translateY(var(--zss-calendar-pull-offset, 0px));
+    transition:
+      transform 160ms ease,
+      color 140ms ease,
+      background 140ms ease;
+  }
+
+  button.zss-calendar-pull:hover,
+  button.zss-calendar-pull:active {
+    background: transparent;
+    box-shadow: none;
+    color: var(--zss-text);
+  }
+
+  button.zss-calendar-pull.is-dragging {
+    color: var(--zss-text);
+    transition: none;
+  }
+
+  .zss-calendar-pull-icon {
+    width: 14px;
+    height: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .zss-calendar-pull-icon svg {
+    width: 14px;
+    height: 14px;
+    stroke-width: 2;
+  }
+
+  .zss-calendar-pull-label {
+    white-space: nowrap;
+  }
+
   .zss-calendar-day {
     height: 64px;
     gap: 2px;
@@ -5040,7 +5095,8 @@ body.inkprint-mobile-navbar-active .mobile-navbar.inkprint-mobile-navbar-compact
   .zss-composer-tools,
   button.zss-tool-button,
   .mobile-navbar.inkprint-mobile-navbar-compact,
-  .zss-mobile-create {
+  .zss-mobile-create,
+  button.zss-calendar-pull {
     transition: none;
   }
 
@@ -5048,7 +5104,8 @@ body.inkprint-mobile-navbar-active .mobile-navbar.inkprint-mobile-navbar-compact
   .zss-primary-button:active:not(:disabled),
   button.zss-composer-tag:active,
   button.zss-tool-button:active:not(:disabled),
-  .zss-mobile-create:active {
+  .zss-mobile-create:active,
+  button.zss-calendar-pull:active {
     transform: none;
   }
 

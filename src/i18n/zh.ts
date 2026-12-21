@@ -65,6 +65,8 @@ export const zh: Record<keyof typeof en, string> = {
   "journal.subtitleFuture": "{date} · 这一天尚未到来",
   "journal.previousMonth": "上个月",
   "journal.nextMonth": "下个月",
+  "journal.calendarExpand": "下拉展开整月",
+  "journal.calendarCollapse": "上拉收起为本周",
   "journal.calendarAria": "日记日历",
   "journal.timelineAria": "当天记录",
   "journal.dayAria": "{date}",
