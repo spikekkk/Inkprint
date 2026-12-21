@@ -13,6 +13,7 @@ import {
   findOrCreateNativeDailyNote,
   renderDailyTemplate,
 } from "./DailyNoteSettings";
+import { DailyNoteMetadataService } from "./DailyNoteMetadataService";
 
 export interface DailyNoteConfig {
   dailyFolder: string;
@@ -22,11 +23,23 @@ export interface DailyNoteConfig {
 }
 
 export class DailyNoteService {
+  private readonly metadata: DailyNoteMetadataService;
+
   constructor(
     private readonly vault: Vault,
     private readonly config: DailyNoteConfig,
     private readonly app?: App,
-  ) {}
+  ) {
+    this.metadata = new DailyNoteMetadataService(app, config);
+  }
+
+  startWatching(): void {
+    this.metadata.startWatching();
+  }
+
+  dispose(): void {
+    this.metadata.dispose();
+  }
 
   async append(dateKey: string, input: DailyEntryInput): Promise<DailyEntry> {
     if (!input.body.trim()) {
@@ -88,18 +101,32 @@ export class DailyNoteService {
 
   async getOrCreateFile(dateKey: string): Promise<TFile> {
     const existing = await this.findExistingFile(dateKey);
-    if (existing) return existing;
+    if (existing) {
+      await this.metadata.normalizeFile(existing, dateKey, false);
+      return existing;
+    }
 
     const native = await findOrCreateNativeDailyNote(this.app, dateKey);
-    if (native) return native;
+    if (native) {
+      await this.metadata.normalizeFile(native, dateKey, true);
+      return native;
+    }
 
     const filePath = this.pathForDate(dateKey);
     const afterNative = this.vault.getFileByPath(filePath);
-    if (afterNative) return afterNative;
+    if (afterNative) {
+      await this.metadata.normalizeFile(afterNative, dateKey, true);
+      return afterNative;
+    }
 
     const parent = parentPath(filePath);
     await this.ensureFolder(parent);
-    return this.vault.create(filePath, await this.initialContent(dateKey));
+    const created = await this.vault.create(
+      filePath,
+      await this.initialContent(dateKey),
+    );
+    await this.metadata.normalizeFile(created, dateKey, true);
+    return created;
   }
 
   private async findExistingFile(dateKey: string): Promise<TFile | null> {
