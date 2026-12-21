@@ -98,6 +98,7 @@ export const zh: Record<keyof typeof en, string> = {
   "composer.writePlaceholder": "此刻，想记下什么？",
   "composer.sheetTitle": "写下此刻",
   "composer.dismiss": "收起输入",
+  "composer.collapse": "收起",
   "composer.editPlaceholder": "修改这条记录",
   "composer.pastPlaceholder": "这一天的记录只读，可以查看留下的时间线。",
   "composer.futurePlaceholder": "这一天尚未到来，先看看已有计划。",

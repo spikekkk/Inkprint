@@ -35,6 +35,7 @@ export class Composer {
   private mobileViewportAttached = false;
   private mobileKeyboardHeight = 0;
   private mobileBaselineHeight = 0;
+  private mobileBaselineWidth = 0;
   private mobileKeyboardEpoch = 0;
 
   constructor(parent: HTMLElement, private readonly options: ComposerOptions) {
@@ -411,12 +412,12 @@ export class Composer {
     });
     const dismiss = head.createEl("button", {
       cls: "zss-mobile-composer-dismiss",
+      text: t("composer.collapse"),
       attr: {
         type: "button",
         "aria-label": t("composer.dismiss"),
       },
     });
-    setIcon(dismiss, "chevron-down");
     dismiss.addEventListener("click", () => this.closeMobileSheet());
     panel.appendChild(this.el);
     this.el.addClass("is-mobile-sheet");
@@ -438,6 +439,7 @@ export class Composer {
       this.mobileCloseTimer = null;
     }
     this.mobileBaselineHeight = window.innerHeight;
+    this.mobileBaselineWidth = window.innerWidth;
     this.mobileKeyboardHeight = 0;
     this.mobileKeyboardEpoch = window.performance.now();
     layer.hidden = false;
@@ -486,6 +488,13 @@ export class Composer {
   };
 
   private readonly handleMobileViewportChange = (): void => {
+    if (
+      this.mobileKeyboardHeight === 0 &&
+      window.innerWidth !== this.mobileBaselineWidth
+    ) {
+      this.mobileBaselineWidth = window.innerWidth;
+      this.mobileBaselineHeight = window.innerHeight;
+    }
     this.syncMobileViewport();
   };
 
@@ -522,13 +531,14 @@ export class Composer {
     const visualHeight = Math.max(240, Math.round(viewport?.height ?? window.innerHeight));
     const visualTop = Math.max(0, Math.round(viewport?.offsetTop ?? 0));
     const baseline = this.mobileBaselineHeight || window.innerHeight;
-    const availableWithoutKeyboard =
+    const visualKeyboardInset = Math.max(0, baseline - visualHeight);
+    const remainingKeyboardInset =
       this.mobileKeyboardHeight > 0
-        ? Math.max(240, baseline - this.mobileKeyboardHeight)
-        : visualHeight;
-    const height = Math.min(visualHeight, availableWithoutKeyboard);
-    const top = height === visualHeight ? visualTop : 0;
-    const keyboardOpen = this.mobileKeyboardHeight > 0 || baseline - height > 120;
+        ? Math.max(0, this.mobileKeyboardHeight - visualKeyboardInset)
+        : 0;
+    const height = Math.max(240, visualHeight - remainingKeyboardInset);
+    const top = visualTop;
+    const keyboardOpen = this.mobileKeyboardHeight > 0 || visualKeyboardInset > 120;
     layer.style.setProperty("--zss-mobile-viewport-height", `${height}px`);
     layer.style.setProperty("--zss-mobile-viewport-top", `${top}px`);
     layer.classList.toggle("is-keyboard-open", keyboardOpen);

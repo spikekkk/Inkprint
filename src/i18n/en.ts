@@ -96,6 +96,7 @@ export const en = {
   "composer.writePlaceholder": "What would you like to capture?",
   "composer.sheetTitle": "Write this moment",
   "composer.dismiss": "Minimize composer",
+  "composer.collapse": "Done",
   "composer.editPlaceholder": "Edit this entry",
   "composer.pastPlaceholder": "This day is read-only. The timeline remains available.",
   "composer.futurePlaceholder": "This day has not arrived yet. Existing plans remain available.",

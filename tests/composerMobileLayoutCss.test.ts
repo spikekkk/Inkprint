@@ -40,15 +40,21 @@ describe("composer mobile toolbar layout", () => {
 
     expect(layer).toContain("position: fixed;");
     expect(layer).toContain("--zss-mobile-viewport-height");
-    expect(panel).toContain("border-radius: 22px 22px 0 0;");
+    expect(panel).toContain("border-radius: 24px 24px 0 0;");
     expect(panel).toContain("transform: translate3d(0, 100%, 0);");
     expect(tools).toContain("max-height: none;");
     expect(tools).toContain("visibility: visible;");
     expect(tagRow).toContain("display: none;");
     expect(openTagRow).toContain("display: flex;");
-    expect(openTagRow).toContain("max-height: 36px;");
+    expect(openTagRow).toContain("max-height: 30px;");
     expect(styles).toMatch(
-      /\.zss-mobile-composer-panel button\.zss-composer-tag\s*\{[^}]*min-height:\s*32px;/s,
+      /\.zss-mobile-composer-panel button\.zss-composer-tag\s*\{[^}]*min-height:\s*26px;/s,
+    );
+    expect(styles).toMatch(
+      /\.zss-mobile-composer-panel \.zss-send-button,[\s\S]*?\{[^}]*width:\s*58px;[^}]*height:\s*36px;[^}]*border-radius:\s*18px;/s,
+    );
+    expect(styles).toMatch(
+      /\.zss-mobile-composer-panel \.zss-composer-editor-host\s*\{[^}]*min-height:\s*100px;[^}]*border-radius:\s*16px;/s,
     );
   });
 

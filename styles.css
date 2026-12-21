@@ -4240,7 +4240,7 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    border-radius: 22px 22px 0 0;
+    border-radius: 24px 24px 0 0;
     background: var(--background-primary);
     box-shadow: 0 -12px 36px rgb(0 0 0 / 24%);
     opacity: 0;
@@ -4264,53 +4264,56 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
 
   .zss-mobile-composer-head {
     position: relative;
-    min-height: 46px;
+    min-height: 54px;
     display: flex;
     flex: 0 0 auto;
     align-items: center;
-    justify-content: center;
-    padding: 0 52px;
-    border-bottom: 1px solid color-mix(in srgb, var(--zss-border) 58%, transparent);
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 10px 4px 18px;
+    border-bottom: 1px solid color-mix(in srgb, var(--zss-border) 46%, transparent);
   }
 
   .zss-mobile-composer-title {
     overflow: hidden;
     color: var(--text-normal);
-    font-size: 13px;
+    font-size: 15px;
     font-weight: var(--font-semibold);
+    letter-spacing: -0.015em;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   .zss-mobile-composer-grabber {
     position: absolute;
-    top: 6px;
+    top: 7px;
     left: 50%;
-    width: 34px;
+    width: 36px;
     height: 4px;
     border-radius: 999px;
     background: var(--text-faint);
-    opacity: 0.55;
+    opacity: 0.48;
     transform: translateX(-50%);
   }
 
-  .zss-mobile-composer-dismiss {
-    position: absolute;
-    top: 1px;
-    right: 5px;
-    width: 44px;
-    height: 44px;
-    display: grid;
-    place-items: center;
-    padding: 0;
+  button.zss-mobile-composer-dismiss {
+    min-width: 44px;
+    height: 36px;
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    padding: 0 10px;
     border: 0;
-    border-radius: 50%;
+    border-radius: 999px;
     background: transparent;
     color: var(--text-muted);
     box-shadow: none;
+    font-size: 13px;
+    font-weight: var(--font-medium);
   }
 
-  .zss-mobile-composer-dismiss:active {
+  button.zss-mobile-composer-dismiss:active {
     background: var(--background-modifier-hover);
     color: var(--text-normal);
   }
@@ -4322,7 +4325,7 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
     flex: 0 1 auto;
     flex-direction: column;
     margin: 0;
-    padding: 12px 15px 10px;
+    padding: 10px 15px;
     border: 0;
     border-radius: 0;
     background: transparent;
@@ -4336,21 +4339,35 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
-    gap: 8px;
+    gap: 10px;
   }
 
   .zss-mobile-composer-panel .zss-composer-editor-host {
-    min-height: 132px;
-    max-height: calc(var(--zss-mobile-viewport-height, 100dvh) - 218px);
+    min-height: 100px;
+    max-height: max(
+      88px,
+      calc(var(--zss-mobile-viewport-height, 100dvh) - 218px)
+    );
     flex: 1 1 auto;
-    padding: 2px 0;
+    padding: 12px 14px;
     overflow-y: auto;
     overscroll-behavior: contain;
+    border: 1px solid color-mix(in srgb, var(--zss-border) 68%, transparent);
+    border-radius: 16px;
+    background: var(--background-secondary);
+    transition:
+      border-color 140ms ease,
+      box-shadow 140ms ease;
+  }
+
+  .zss-mobile-composer-panel .zss-composer-editor-host:focus-within {
+    border-color: color-mix(in srgb, var(--interactive-accent) 42%, var(--zss-border));
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--interactive-accent) 8%, transparent);
   }
 
   .zss-mobile-composer-panel .zss-composer-editor-host .cm-editor,
   .zss-mobile-composer-panel .zss-composer-editor-host .cm-content {
-    min-height: 132px;
+    min-height: 70px;
   }
 
   .zss-mobile-composer-panel .zss-composer-editor-host .cm-editor {
@@ -4369,6 +4386,10 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
     transition: none;
   }
 
+  .zss-mobile-composer-panel .zss-composer-bar {
+    padding-top: 2px;
+  }
+
   .zss-mobile-composer-panel button.zss-tool-button {
     width: 44px;
     min-width: 44px;
@@ -4380,6 +4401,7 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
   .zss-mobile-composer-panel .zss-tool-button.is-active {
     background: var(--background-modifier-hover);
     color: var(--text-normal);
+    border-radius: 50%;
   }
 
   .zss-mobile-composer-panel .zss-tool-label,
@@ -4394,21 +4416,23 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
 
   .zss-mobile-composer-panel .zss-send-button,
   .zss-mobile-composer-panel .zss-send-button:hover:not(:disabled) {
-    width: 44px;
-    min-width: 44px;
-    height: 44px;
-    min-height: 44px;
+    width: 58px;
+    min-width: 58px;
+    height: 36px;
+    min-height: 36px;
     padding: 0;
-    border-radius: 50%;
+    border-radius: 18px;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
 
   .zss-mobile-composer-panel .zss-send-button:disabled {
-    width: 44px;
-    min-width: 44px;
+    width: 58px;
+    min-width: 58px;
+    height: 36px;
+    min-height: 36px;
     padding: 0;
-    border-radius: 50%;
+    border-radius: 18px;
   }
 
   .zss-mobile-composer-panel .zss-cancel-button {
@@ -4422,7 +4446,7 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
   }
 
   .zss-mobile-composer-panel .zss-composer.is-mobile-tags-open .zss-composer-tag-row {
-    max-height: 36px;
+    max-height: 30px;
     display: flex;
     margin: 0;
     opacity: 1;
@@ -4432,8 +4456,8 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
   }
 
   .zss-mobile-composer-panel button.zss-composer-tag {
-    min-height: 32px;
-    padding: 4px 10px;
+    min-height: 26px;
+    padding: 3px 9px;
     font-size: 11px;
     line-height: 1.2;
   }
