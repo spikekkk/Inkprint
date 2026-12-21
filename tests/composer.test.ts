@@ -171,42 +171,31 @@ describe("Composer mobile sheet", () => {
       onCreateLongform: vi.fn(),
       onInsertAttachment: vi.fn(),
     });
-    const createButton = document.body.createEl("button", {
-      cls: "zss-mobile-create",
-    });
-    vi.spyOn(createButton, "getBoundingClientRect").mockReturnValue({
-      left: 300,
-      top: 680,
-      width: 54,
-      height: 54,
-    } as DOMRect);
-
     const layer = view.querySelector<HTMLElement>(".zss-mobile-composer-layer");
     expect(layer).not.toBeNull();
     expect(layer?.hidden).toBe(true);
-    expect(layer?.querySelector(".zss-mobile-composer-origin")).not.toBeNull();
+    expect(layer?.querySelector(".zss-mobile-composer-surface")).toBeNull();
     expect(host.querySelector(".zss-composer")).toBeNull();
     expect(layer?.querySelector(".zss-mobile-composer-panel .zss-composer")).not.toBeNull();
 
     composer.focus();
     expect(layer?.hidden).toBe(false);
-    expect(
-      layer?.style.getPropertyValue("--zss-mobile-composer-origin-x"),
-    ).toBe("327px");
-    expect(
-      layer?.style.getPropertyValue("--zss-mobile-composer-origin-bottom"),
-    ).toBe("61px");
+    expect(layer?.classList.contains("is-active")).toBe(true);
+    expect(layer?.classList.contains("is-open")).toBe(false);
     expect(app.classList.contains("has-open-mobile-composer")).toBe(true);
     expect(document.activeElement).toBe(layer?.querySelector(".cm-content"));
     expect(
       layer?.querySelector(".zss-mobile-composer-dismiss")?.textContent,
     ).toBe("收起");
-    await vi.waitFor(() => expect(layer?.classList.contains("is-open")).toBe(true));
 
     const baseline = window.innerHeight;
     const keyboardShow = new Event("keyboardWillShow");
     Object.defineProperty(keyboardShow, "keyboardHeight", { value: 300 });
     window.dispatchEvent(keyboardShow);
+    await vi.waitFor(() => expect(layer?.classList.contains("is-open")).toBe(true));
+    expect(
+      document.body.classList.contains("inkprint-mobile-composer-revealed"),
+    ).toBe(true);
     expect(layer?.style.getPropertyValue("--zss-mobile-viewport-height")).toBe(
       `${baseline - 300}px`,
     );
@@ -234,12 +223,22 @@ describe("Composer mobile sheet", () => {
     expect(layer?.classList.contains("is-open")).toBe(false);
     expect(layer?.classList.contains("is-closing")).toBe(true);
     expect(layer?.hidden).toBe(false);
+    expect(app.classList.contains("has-open-mobile-composer")).toBe(true);
+    expect(document.body.classList.contains("inkprint-mobile-composer-open")).toBe(
+      true,
+    );
+    expect(
+      document.body.classList.contains("inkprint-mobile-composer-revealed"),
+    ).toBe(true);
     await vi.waitFor(() => expect(layer?.hidden).toBe(true));
     expect(layer?.classList.contains("is-closing")).toBe(false);
+    expect(app.classList.contains("has-open-mobile-composer")).toBe(false);
+    expect(
+      document.body.classList.contains("inkprint-mobile-composer-revealed"),
+    ).toBe(false);
 
     composer.destroy();
     expect(view.querySelector(".zss-mobile-composer-layer")).toBeNull();
-    createButton.remove();
     view.remove();
   });
 });

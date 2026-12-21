@@ -20,18 +20,18 @@ describe("composer mobile toolbar layout", () => {
     );
   });
 
-  it("expands the mobile composer from the create action in stages", () => {
+  it("reveals the mobile composer from its keyboard-docked position", () => {
     const layer =
       styles.match(/\.zss-mobile-composer-layer\s*\{([^}]*)\}/s)?.[1] ?? "";
     const panel =
       styles.match(/\.zss-mobile-composer-panel\s*\{([^}]*)\}/s)?.[1] ?? "";
-    const surface =
+    const openPanel =
       styles.match(
-        /\.zss-mobile-composer-surface\s*\{([^}]*)\}/s,
+        /\.zss-mobile-composer-layer\.is-open \.zss-mobile-composer-panel\s*\{([^}]*)\}/s,
       )?.[1] ?? "";
-    const openSurface =
+    const openBackdrop =
       styles.match(
-        /\.zss-mobile-composer-layer\.is-open \.zss-mobile-composer-surface\s*\{([^}]*)\}/s,
+        /\.zss-mobile-composer-layer\.is-open \.zss-mobile-composer-backdrop\s*\{([^}]*)\}/s,
       )?.[1] ?? "";
     const editor =
       styles.match(
@@ -40,10 +40,6 @@ describe("composer mobile toolbar layout", () => {
     const bar =
       styles.match(
         /\.zss-mobile-composer-panel \.zss-composer-bar\s*\{([^}]*)\}/s,
-      )?.[1] ?? "";
-    const openBar =
-      styles.match(
-        /\.zss-mobile-composer-layer\.is-open\s+\.zss-mobile-composer-panel\s+\.zss-composer-bar\s*\{([^}]*)\}/s,
       )?.[1] ?? "";
     const tools =
       styles.match(
@@ -60,30 +56,25 @@ describe("composer mobile toolbar layout", () => {
 
     expect(layer).toContain("position: fixed;");
     expect(layer).toContain("--zss-mobile-viewport-height");
-    expect(layer).toContain("--zss-mobile-composer-origin-x");
-    expect(layer).toContain("--zss-mobile-composer-origin-bottom");
-    expect(surface).toContain(
-      "top: var(--zss-mobile-composer-origin-top);",
+    expect(panel).toContain("overflow: hidden;");
+    expect(panel).toContain("border-radius: 24px 24px 0 0;");
+    expect(panel).toContain("opacity: 0;");
+    expect(panel).toContain("transform: translate3d(0, calc(100% + 20px), 0);");
+    expect(panel).toContain("240ms cubic-bezier(0.32, 0.72, 0, 1)");
+    expect(openPanel).toContain("opacity: 1;");
+    expect(openPanel).toContain("transform: translate3d(0, 0, 0);");
+    expect(openPanel).toContain("280ms cubic-bezier(0.28, 0.05, 0.2, 1)");
+    expect(openBackdrop).toContain(
+      "280ms cubic-bezier(0.28, 0.05, 0.2, 1)",
     );
-    expect(surface).toContain("border-radius: 27px;");
-    expect(surface).toMatch(/transition:\s*top 340ms/);
-    expect(surface).not.toContain("clip-path");
-    expect(panel).not.toContain("transform: translate3d(0, 100%, 0);");
-    expect(openSurface).toContain("top: -64px;");
-    expect(openSurface).toContain("right: -48px;");
-    expect(openSurface).toContain("bottom: -56px;");
-    expect(openSurface).toContain("left: -48px;");
-    expect(openSurface).toContain("border-radius: 24px 24px 0 0;");
     expect(styles).toMatch(
-      /\.zss-mobile-composer-layer\.is-open \.zss-mobile-composer-origin\s*\{[^}]*animation:\s*zss-mobile-composer-origin-spread/s,
+      /\.zss-mobile-composer-layer\.is-open \.zss-mobile-composer-panel\s*\{[^}]*transform:\s*translate3d\(0, 0, 0\);/s,
     );
-    expect(styles).toContain("@keyframes zss-mobile-composer-origin-spread");
-    expect(editor).toContain("min-height: 58px;");
-    expect(styles).toMatch(
-      /\.zss-mobile-composer-layer\.is-open[\s\S]*?\.zss-composer-editor-host\s*\{[^}]*min-height:\s*100px;/,
-    );
-    expect(bar).toContain("max-height: 0;");
-    expect(openBar).toContain("max-height: 48px;");
+    expect(styles).not.toContain(".zss-mobile-composer-origin");
+    expect(styles).not.toContain(".zss-mobile-composer-surface");
+    expect(editor).toContain("min-height: 100px;");
+    expect(editor).toContain("background: var(--background-secondary);");
+    expect(bar).toContain("max-height: 48px;");
     expect(tools).toContain("max-height: none;");
     expect(tools).toContain("visibility: visible;");
     expect(tagRow).toContain("display: none;");

@@ -4134,8 +4134,6 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
   }
 
   .zss-mobile-composer-layer {
-    --zss-mobile-composer-origin-x: calc(100% - 39px);
-    --zss-mobile-composer-origin-bottom: 95px;
     position: fixed;
     top: var(--zss-mobile-viewport-top, 0px);
     right: 0;
@@ -4158,13 +4156,13 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
     background: rgb(0 0 0 / 34%);
     opacity: 0;
     pointer-events: none;
-    transition: opacity 260ms ease;
+    transition: opacity 220ms ease;
   }
 
   .zss-mobile-composer-layer.is-open .zss-mobile-composer-backdrop {
     opacity: 1;
     pointer-events: auto;
-    transition: opacity 420ms ease;
+    transition: opacity 280ms cubic-bezier(0.28, 0.05, 0.2, 1);
   }
 
   .zss-mobile-composer-stage {
@@ -4176,49 +4174,6 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
     pointer-events: none;
   }
 
-  .zss-mobile-composer-origin {
-    position: absolute;
-    bottom: var(--zss-mobile-composer-origin-bottom);
-    left: var(--zss-mobile-composer-origin-x);
-    z-index: 1;
-    width: 54px;
-    height: 54px;
-    margin-bottom: -27px;
-    margin-left: -27px;
-    border: 1px solid
-      color-mix(in srgb, var(--interactive-accent) 42%, transparent);
-    border-radius: 50%;
-    background: var(--background-primary);
-    box-shadow:
-      inset 0 1px 0 color-mix(in srgb, white 16%, transparent),
-      0 10px 28px color-mix(in srgb, var(--interactive-accent) 18%, transparent);
-    opacity: 0;
-    pointer-events: none;
-    transform: scale(0.86);
-    will-change: transform, opacity;
-  }
-
-  .zss-mobile-composer-layer.is-open .zss-mobile-composer-origin {
-    animation: zss-mobile-composer-origin-spread 520ms
-      cubic-bezier(0.16, 0.84, 0.24, 1) both;
-  }
-
-  @keyframes zss-mobile-composer-origin-spread {
-    0% {
-      opacity: 0.46;
-      transform: scale(0.86);
-    }
-
-    36% {
-      opacity: 0.24;
-    }
-
-    100% {
-      opacity: 0;
-      transform: scale(4.2);
-    }
-  }
-
   .zss-mobile-composer-panel {
     position: relative;
     z-index: 2;
@@ -4226,58 +4181,27 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
     max-height: calc(100% - max(12px, env(safe-area-inset-top)));
     display: flex;
     flex-direction: column;
-    overflow: visible;
+    overflow: hidden;
+    border-radius: 24px 24px 0 0;
+    background: var(--background-primary);
+    box-shadow: 0 -10px 32px rgb(0 0 0 / 22%);
+    opacity: 0;
     pointer-events: none;
     padding-bottom: env(safe-area-inset-bottom);
-  }
-
-  .zss-mobile-composer-surface {
-    --zss-mobile-composer-origin-top: calc(
-      100% - var(--zss-mobile-composer-origin-bottom) - 27px
-    );
-    --zss-mobile-composer-origin-right: calc(
-      100% - var(--zss-mobile-composer-origin-x) - 27px
-    );
-    --zss-mobile-composer-origin-bottom-inset: calc(
-      var(--zss-mobile-composer-origin-bottom) - 27px
-    );
-    --zss-mobile-composer-origin-left: calc(
-      var(--zss-mobile-composer-origin-x) - 27px
-    );
-    position: absolute;
-    top: var(--zss-mobile-composer-origin-top);
-    right: var(--zss-mobile-composer-origin-right);
-    bottom: var(--zss-mobile-composer-origin-bottom-inset);
-    left: var(--zss-mobile-composer-origin-left);
-    z-index: 0;
-    border-radius: 27px;
-    background: var(--background-primary);
-    box-shadow: 0 -12px 36px rgb(0 0 0 / 24%);
-    pointer-events: none;
+    transform: translate3d(0, calc(100% + 20px), 0);
     transition:
-      top 340ms cubic-bezier(0.4, 0, 0.2, 1) 70ms,
-      right 340ms cubic-bezier(0.4, 0, 0.2, 1) 70ms,
-      bottom 340ms cubic-bezier(0.4, 0, 0.2, 1) 70ms,
-      left 340ms cubic-bezier(0.4, 0, 0.2, 1) 70ms,
-      border-radius 340ms cubic-bezier(0.4, 0, 0.2, 1) 70ms;
-  }
-
-  .zss-mobile-composer-layer.is-open .zss-mobile-composer-surface {
-    top: -64px;
-    right: -48px;
-    bottom: -56px;
-    left: -48px;
-    border-radius: 24px 24px 0 0;
-    transition:
-      top 460ms cubic-bezier(0.22, 1, 0.36, 1),
-      right 460ms cubic-bezier(0.22, 1, 0.36, 1),
-      bottom 460ms cubic-bezier(0.22, 1, 0.36, 1),
-      left 460ms cubic-bezier(0.22, 1, 0.36, 1),
-      border-radius 460ms cubic-bezier(0.22, 1, 0.36, 1);
+      transform 240ms cubic-bezier(0.32, 0.72, 0, 1),
+      opacity 180ms ease;
+    will-change: transform, opacity;
   }
 
   .zss-mobile-composer-layer.is-open .zss-mobile-composer-panel {
+    opacity: 1;
     pointer-events: auto;
+    transform: translate3d(0, 0, 0);
+    transition:
+      transform 280ms cubic-bezier(0.28, 0.05, 0.2, 1),
+      opacity 280ms cubic-bezier(0.28, 0.05, 0.2, 1);
   }
 
   .zss-mobile-composer-layer.is-keyboard-open .zss-mobile-composer-panel {
@@ -4286,7 +4210,6 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
 
   .zss-mobile-composer-head {
     position: relative;
-    z-index: 1;
     min-height: 54px;
     display: flex;
     flex: 0 0 auto;
@@ -4295,19 +4218,6 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
     gap: 12px;
     padding: 10px 8px 0 18px;
     border-bottom: 1px solid color-mix(in srgb, var(--zss-border) 46%, transparent);
-    opacity: 0;
-    transform: translate3d(0, 8px, 0);
-    transition:
-      opacity 80ms ease,
-      transform 110ms ease;
-  }
-
-  .zss-mobile-composer-layer.is-open .zss-mobile-composer-head {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-    transition:
-      opacity 180ms ease 210ms,
-      transform 320ms cubic-bezier(0.22, 1, 0.36, 1) 190ms;
   }
 
   .zss-mobile-composer-title {
@@ -4357,8 +4267,6 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
 
   .zss-mobile-composer-panel .zss-composer,
   .zss-mobile-composer-panel .zss-composer:focus-within {
-    position: relative;
-    z-index: 1;
     min-height: 0;
     display: flex;
     flex: 0 1 auto;
@@ -4371,23 +4279,6 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
     box-shadow: none;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    opacity: 0;
-    pointer-events: none;
-    transform: translate3d(0, 10px, 0);
-    transition:
-      opacity 80ms ease,
-      transform 120ms ease;
-  }
-
-  .zss-mobile-composer-layer.is-open
-    .zss-mobile-composer-panel
-    .zss-composer {
-    opacity: 1;
-    pointer-events: auto;
-    transform: translate3d(0, 0, 0);
-    transition:
-      opacity 180ms ease 190ms,
-      transform 320ms cubic-bezier(0.22, 1, 0.36, 1) 180ms;
   }
 
   .zss-mobile-composer-panel .zss-composer-input-area {
@@ -4395,19 +4286,11 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
-    gap: 0;
-    transition: gap 260ms cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  .zss-mobile-composer-layer.is-open
-    .zss-mobile-composer-panel
-    .zss-composer-input-area {
     gap: 10px;
-    transition: gap 360ms cubic-bezier(0.22, 1, 0.36, 1) 70ms;
   }
 
   .zss-mobile-composer-panel .zss-composer-editor-host {
-    min-height: 58px;
+    min-height: 100px;
     max-height: max(
       88px,
       calc(var(--zss-mobile-viewport-height, 100dvh) - 218px)
@@ -4416,53 +4299,23 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
     padding: 12px 14px;
     overflow-y: auto;
     overscroll-behavior: contain;
-    border: 1px solid transparent;
+    border: 1px solid color-mix(in srgb, var(--zss-border) 68%, transparent);
     border-radius: 16px;
-    background: transparent;
+    background: var(--background-secondary);
     box-shadow: none;
     transition:
-      min-height 180ms ease,
       border-color 140ms ease,
-      background-color 160ms ease,
       box-shadow 140ms ease;
   }
 
-  .zss-mobile-composer-layer.is-open
-    .zss-mobile-composer-panel
-    .zss-composer-editor-host {
-    min-height: 100px;
-    border-color: color-mix(in srgb, var(--zss-border) 68%, transparent);
-    background: var(--background-secondary);
-    transition:
-      min-height 380ms cubic-bezier(0.22, 1, 0.36, 1) 160ms,
-      border-color 220ms ease 220ms,
-      background-color 260ms ease 190ms,
-      box-shadow 180ms ease;
-  }
-
-  .zss-mobile-composer-layer.is-open
-    .zss-mobile-composer-panel
-    .zss-composer-editor-host:focus-within {
+  .zss-mobile-composer-panel .zss-composer-editor-host:focus-within {
     border-color: color-mix(in srgb, var(--interactive-accent) 42%, var(--zss-border));
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--interactive-accent) 8%, transparent);
   }
 
   .zss-mobile-composer-panel .zss-composer-editor-host .cm-editor,
   .zss-mobile-composer-panel .zss-composer-editor-host .cm-content {
-    min-height: 34px;
-    transition: min-height 180ms ease;
-  }
-
-  .zss-mobile-composer-layer.is-open
-    .zss-mobile-composer-panel
-    .zss-composer-editor-host
-    .cm-editor,
-  .zss-mobile-composer-layer.is-open
-    .zss-mobile-composer-panel
-    .zss-composer-editor-host
-    .cm-content {
     min-height: 70px;
-    transition: min-height 380ms cubic-bezier(0.22, 1, 0.36, 1) 160ms;
   }
 
   .zss-mobile-composer-panel .zss-composer-editor-host .cm-editor {
@@ -4482,30 +4335,8 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
   }
 
   .zss-mobile-composer-panel .zss-composer-bar {
-    max-height: 0;
-    padding-top: 0;
-    opacity: 0;
-    overflow: hidden;
-    pointer-events: none;
-    transform: translate3d(0, 12px, 0);
-    transition:
-      max-height 180ms ease,
-      opacity 120ms ease,
-      transform 180ms ease;
-  }
-
-  .zss-mobile-composer-layer.is-open
-    .zss-mobile-composer-panel
-    .zss-composer-bar {
     max-height: 48px;
     padding-top: 2px;
-    opacity: 1;
-    pointer-events: auto;
-    transform: translate3d(0, 0, 0);
-    transition:
-      max-height 280ms cubic-bezier(0.22, 1, 0.36, 1) 340ms,
-      opacity 180ms ease 390ms,
-      transform 280ms cubic-bezier(0.22, 1, 0.36, 1) 330ms;
   }
 
   .zss-mobile-composer-panel button.zss-tool-button {
@@ -4659,7 +4490,7 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
     pointer-events: none;
   }
 
-  body.inkprint-mobile-composer-open .zss-mobile-create {
+  body.inkprint-mobile-composer-revealed .zss-mobile-create {
     opacity: 0;
     pointer-events: none;
   }
@@ -5291,47 +5122,7 @@ body.inkprint-mobile-navbar-active .mobile-navbar.inkprint-mobile-navbar-compact
   .zss-mobile-composer-backdrop,
   .zss-mobile-composer-layer.is-open .zss-mobile-composer-backdrop,
   .zss-mobile-composer-layer .zss-mobile-composer-panel,
-  .zss-mobile-composer-layer.is-open .zss-mobile-composer-panel,
-  .zss-mobile-composer-layer .zss-mobile-composer-surface,
-  .zss-mobile-composer-layer.is-open .zss-mobile-composer-surface,
-  .zss-mobile-composer-layer .zss-mobile-composer-origin,
-  .zss-mobile-composer-layer.is-open .zss-mobile-composer-origin,
-  .zss-mobile-composer-layer .zss-mobile-composer-head,
-  .zss-mobile-composer-layer.is-open
-    .zss-mobile-composer-panel
-    .zss-mobile-composer-head,
-  .zss-mobile-composer-layer.is-open .zss-mobile-composer-head,
-  .zss-mobile-composer-layer .zss-mobile-composer-panel .zss-composer,
-  .zss-mobile-composer-layer.is-open
-    .zss-mobile-composer-panel
-    .zss-composer,
-  .zss-mobile-composer-layer .zss-composer-input-area,
-  .zss-mobile-composer-layer.is-open
-    .zss-mobile-composer-panel
-    .zss-composer-input-area,
-  .zss-mobile-composer-layer.is-open .zss-composer-input-area,
-  .zss-mobile-composer-layer .zss-composer-editor-host,
-  .zss-mobile-composer-layer.is-open
-    .zss-mobile-composer-panel
-    .zss-composer-editor-host,
-  .zss-mobile-composer-layer.is-open .zss-composer-editor-host,
-  .zss-mobile-composer-layer .zss-composer-editor-host .cm-editor,
-  .zss-mobile-composer-layer.is-open
-    .zss-mobile-composer-panel
-    .zss-composer-editor-host
-    .cm-editor,
-  .zss-mobile-composer-layer.is-open .zss-composer-editor-host .cm-editor,
-  .zss-mobile-composer-layer .zss-composer-editor-host .cm-content,
-  .zss-mobile-composer-layer.is-open
-    .zss-mobile-composer-panel
-    .zss-composer-editor-host
-    .cm-content,
-  .zss-mobile-composer-layer.is-open .zss-composer-editor-host .cm-content,
-  .zss-mobile-composer-layer .zss-composer-bar,
-  .zss-mobile-composer-layer.is-open
-    .zss-mobile-composer-panel
-    .zss-composer-bar,
-  .zss-mobile-composer-layer.is-open .zss-composer-bar {
+  .zss-mobile-composer-layer.is-open .zss-mobile-composer-panel {
     transition: none;
     animation: none;
   }

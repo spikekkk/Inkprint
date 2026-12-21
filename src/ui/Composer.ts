@@ -14,8 +14,9 @@ export interface ComposerOptions {
   resolveImage?: (path: string) => string | null;
 }
 
-const MOBILE_COMPOSER_CLOSE_MS = 460;
-const MOBILE_COMPOSER_ORIGIN_RADIUS = 27;
+const MOBILE_COMPOSER_REVEAL_DELAY_MS = 120;
+const MOBILE_COMPOSER_REVEAL_TRACK_MS = 180;
+const MOBILE_COMPOSER_CLOSE_FALLBACK_MS = 340;
 
 export class Composer {
   readonly el: HTMLElement;
@@ -35,11 +36,15 @@ export class Composer {
   private mobileLayer: HTMLElement | null = null;
   private mobileAppRoot: HTMLElement | null = null;
   private mobileCloseTimer: number | null = null;
+  private mobileRevealTimer: number | null = null;
+  private mobileRevealFrame: number | null = null;
+  private mobileCloseCleanup: (() => void) | null = null;
   private mobileViewportAttached = false;
   private mobileKeyboardHeight = 0;
   private mobileBaselineHeight = 0;
   private mobileBaselineWidth = 0;
   private mobileKeyboardEpoch = 0;
+  private mobileOpenEpoch = 0;
 
   constructor(parent: HTMLElement, private readonly options: ComposerOptions) {
     this.el = parent.createEl("section", {
@@ -161,13 +166,16 @@ export class Composer {
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
     window.removeEventListener("resize", this.scheduleToolbarRefresh);
-    if (this.mobileCloseTimer !== null) window.clearTimeout(this.mobileCloseTimer);
-    this.mobileCloseTimer = null;
+    this.stopMobileRevealTracking();
+    this.clearMobileCloseWait();
     this.detachMobileViewport();
     this.mobileLayer?.remove();
     this.mobileLayer = null;
     this.mobileAppRoot = null;
-    document.body.classList.remove("inkprint-mobile-composer-open");
+    document.body.classList.remove(
+      "inkprint-mobile-composer-open",
+      "inkprint-mobile-composer-revealed",
+    );
     this.editor.destroy();
     this.el.remove();
   }
@@ -399,10 +407,6 @@ export class Composer {
     const backdrop = layer.createDiv({ cls: "zss-mobile-composer-backdrop" });
     backdrop.addEventListener("click", () => this.closeMobileSheet());
     const stage = layer.createDiv({ cls: "zss-mobile-composer-stage" });
-    stage.createDiv({
-      cls: "zss-mobile-composer-origin",
-      attr: { "aria-hidden": "true" },
-    });
     const panel = stage.createDiv({
       cls: "zss-mobile-composer-panel",
       attr: {
@@ -410,10 +414,6 @@ export class Composer {
         "aria-modal": "true",
         "aria-label": t("composer.sheetTitle"),
       },
-    });
-    panel.createDiv({
-      cls: "zss-mobile-composer-surface",
-      attr: { "aria-hidden": "true" },
     });
     const head = panel.createDiv({ cls: "zss-mobile-composer-head" });
     head.createSpan({ cls: "zss-mobile-composer-grabber" });
@@ -445,63 +445,140 @@ export class Composer {
   private openMobileSheet(): void {
     const layer = this.mobileLayer;
     if (!layer) return;
-    if (this.mobileCloseTimer !== null) {
-      window.clearTimeout(this.mobileCloseTimer);
-      this.mobileCloseTimer = null;
-    }
-    this.captureMobileComposerOrigin(layer);
+    this.clearMobileCloseWait();
+    this.stopMobileRevealTracking();
     this.mobileBaselineHeight = window.innerHeight;
     this.mobileBaselineWidth = window.innerWidth;
     this.mobileKeyboardHeight = 0;
     this.mobileKeyboardEpoch = window.performance.now();
     layer.hidden = false;
-    layer.classList.remove("is-closing");
-    layer.classList.remove("is-keyboard-open");
+    layer.classList.remove("is-closing", "is-open", "is-keyboard-open");
+    layer.classList.add("is-active", "is-keyboard-tracking");
     layer.setAttribute("aria-hidden", "false");
     this.mobileAppRoot?.classList.add("has-open-mobile-composer");
     document.body.classList.add("inkprint-mobile-composer-open");
     this.attachMobileViewport();
     this.syncMobileViewport();
-    // Commit the collapsed-from-origin style before transitioning to the full sheet.
-    void layer.offsetWidth;
-    window.requestAnimationFrame(() => {
-      if (layer.hidden) return;
-      layer.classList.add("is-open");
-      if (document.activeElement !== this.editor.view.contentDOM) this.editor.focus();
-    });
     // Keep the first focus inside the original tap/click gesture so mobile WebViews open the keyboard.
     this.editor.view.contentDOM.focus({ preventScroll: true });
+    this.scheduleMobileReveal(layer);
   }
 
   private closeMobileSheet(): void {
     const layer = this.mobileLayer;
     if (!layer || layer.hidden) return;
+    this.stopMobileRevealTracking();
+    this.clearMobileCloseWait();
     this.setMobileTagsOpen(false);
     layer.classList.remove("is-open");
     layer.classList.add("is-closing");
-    layer.classList.remove("is-keyboard-open");
     layer.setAttribute("aria-hidden", "true");
-    this.mobileAppRoot?.classList.remove("has-open-mobile-composer");
-    document.body.classList.remove("inkprint-mobile-composer-open");
-    this.detachMobileViewport();
-    this.mobileKeyboardHeight = 0;
     if (this.editingEntryId) this.cancelEdit();
     this.editor.view.contentDOM.blur();
-    if (this.mobileCloseTimer !== null) window.clearTimeout(this.mobileCloseTimer);
+
     const finish = (): void => {
-      this.mobileCloseTimer = null;
-      if (!layer.classList.contains("is-open")) {
-        layer.classList.remove("is-closing");
-        layer.hidden = true;
+      if (this.mobileLayer !== layer || layer.classList.contains("is-open")) return;
+      this.clearMobileCloseWait();
+      layer.classList.remove(
+        "is-active",
+        "is-closing",
+        "is-keyboard-open",
+        "is-keyboard-tracking",
+      );
+      layer.hidden = true;
+      this.mobileAppRoot?.classList.remove("has-open-mobile-composer");
+      document.body.classList.remove(
+        "inkprint-mobile-composer-open",
+        "inkprint-mobile-composer-revealed",
+      );
+      this.detachMobileViewport();
+      this.mobileKeyboardHeight = 0;
+    };
+
+    if (this.prefersReducedMotion()) {
+      finish();
+      return;
+    }
+
+    const panel = layer.querySelector<HTMLElement>(
+      ".zss-mobile-composer-panel",
+    );
+    const onTransitionEnd = (event: TransitionEvent): void => {
+      if (event.target === panel && event.propertyName === "transform") finish();
+    };
+    panel?.addEventListener("transitionend", onTransitionEnd);
+    this.mobileCloseCleanup = () => {
+      panel?.removeEventListener("transitionend", onTransitionEnd);
+    };
+    this.mobileCloseTimer = window.setTimeout(
+      finish,
+      MOBILE_COMPOSER_CLOSE_FALLBACK_MS,
+    );
+  }
+
+  private scheduleMobileReveal(layer: HTMLElement): void {
+    const epoch = ++this.mobileOpenEpoch;
+    const startedAt = window.performance.now();
+    const reveal = (): void => {
+      if (
+        epoch !== this.mobileOpenEpoch ||
+        this.mobileLayer !== layer ||
+        layer.hidden ||
+        layer.classList.contains("is-closing") ||
+        layer.classList.contains("is-open")
+      ) {
+        return;
+      }
+      this.syncMobileViewport();
+      // Force the hidden resting position before the sheet transition starts.
+      void layer.offsetWidth;
+      layer.classList.add("is-open");
+      document.body.classList.add("inkprint-mobile-composer-revealed");
+      if (this.mobileRevealTimer !== null) {
+        window.clearTimeout(this.mobileRevealTimer);
+        this.mobileRevealTimer = null;
       }
     };
-    if (this.prefersReducedMotion()) finish();
-    else {
-      this.mobileCloseTimer = window.setTimeout(
-        finish,
-        MOBILE_COMPOSER_CLOSE_MS,
-      );
+    const track = (): void => {
+      this.mobileRevealFrame = null;
+      if (epoch !== this.mobileOpenEpoch || this.mobileLayer !== layer || layer.hidden) {
+        return;
+      }
+      const keyboardOpen = this.syncMobileViewport();
+      if (keyboardOpen) reveal();
+      if (window.performance.now() - startedAt < MOBILE_COMPOSER_REVEAL_TRACK_MS) {
+        this.mobileRevealFrame = window.requestAnimationFrame(track);
+      } else {
+        layer.classList.remove("is-keyboard-tracking");
+      }
+    };
+    this.mobileRevealFrame = window.requestAnimationFrame(track);
+    this.mobileRevealTimer = window.setTimeout(
+      reveal,
+      this.prefersReducedMotion() ? 0 : MOBILE_COMPOSER_REVEAL_DELAY_MS,
+    );
+  }
+
+  private stopMobileRevealTracking(): void {
+    this.mobileOpenEpoch += 1;
+    if (this.mobileRevealTimer !== null) {
+      window.clearTimeout(this.mobileRevealTimer);
+      this.mobileRevealTimer = null;
     }
+    if (this.mobileRevealFrame !== null) {
+      window.cancelAnimationFrame(this.mobileRevealFrame);
+      this.mobileRevealFrame = null;
+    }
+    this.mobileLayer?.classList.remove("is-keyboard-tracking");
+  }
+
+  private clearMobileCloseWait(): void {
+    if (this.mobileCloseTimer !== null) {
+      window.clearTimeout(this.mobileCloseTimer);
+      this.mobileCloseTimer = null;
+    }
+    this.mobileCloseCleanup?.();
+    this.mobileCloseCleanup = null;
   }
 
   private readonly handleMobileKeydown = (event: KeyboardEvent): void => {
@@ -548,9 +625,9 @@ export class Composer {
     window.removeEventListener("keyboardDidHide", this.handleCapacitorKeyboardHide);
   }
 
-  private syncMobileViewport(): void {
+  private syncMobileViewport(): boolean {
     const layer = this.mobileLayer;
-    if (!layer) return;
+    if (!layer) return false;
     const viewport = window.visualViewport;
     const visualHeight = Math.max(240, Math.round(viewport?.height ?? window.innerHeight));
     const visualTop = Math.max(0, Math.round(viewport?.offsetTop ?? 0));
@@ -566,44 +643,7 @@ export class Composer {
     layer.style.setProperty("--zss-mobile-viewport-height", `${height}px`);
     layer.style.setProperty("--zss-mobile-viewport-top", `${top}px`);
     layer.classList.toggle("is-keyboard-open", keyboardOpen);
-  }
-
-  private captureMobileComposerOrigin(layer: HTMLElement): void {
-    const button = document.querySelector<HTMLElement>(".zss-mobile-create");
-    const rect = button?.getBoundingClientRect();
-    const viewport = window.visualViewport;
-    const viewportWidth = Math.max(
-      1,
-      Math.round(viewport?.width ?? window.innerWidth),
-    );
-    const viewportHeight = Math.max(
-      MOBILE_COMPOSER_ORIGIN_RADIUS * 2,
-      Math.round(viewport?.height ?? window.innerHeight),
-    );
-    const viewportBottom =
-      (viewport?.offsetTop ?? 0) + viewportHeight;
-    let originX = viewportWidth - 12 - MOBILE_COMPOSER_ORIGIN_RADIUS;
-    let originBottom = 68 + MOBILE_COMPOSER_ORIGIN_RADIUS;
-    if (rect && rect.width > 0 && rect.height > 0) {
-      originX = rect.left + rect.width / 2;
-      originBottom = viewportBottom - (rect.top + rect.height / 2);
-    }
-    originX = Math.min(
-      viewportWidth - MOBILE_COMPOSER_ORIGIN_RADIUS,
-      Math.max(MOBILE_COMPOSER_ORIGIN_RADIUS, originX),
-    );
-    originBottom = Math.min(
-      viewportHeight - MOBILE_COMPOSER_ORIGIN_RADIUS,
-      Math.max(MOBILE_COMPOSER_ORIGIN_RADIUS, originBottom),
-    );
-    layer.style.setProperty(
-      "--zss-mobile-composer-origin-x",
-      `${Math.round(originX)}px`,
-    );
-    layer.style.setProperty(
-      "--zss-mobile-composer-origin-bottom",
-      `${Math.round(originBottom)}px`,
-    );
+    return keyboardOpen;
   }
 
   private readonly handleCapacitorKeyboardShow = (event: Event): void => {

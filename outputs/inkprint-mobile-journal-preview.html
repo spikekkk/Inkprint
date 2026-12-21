@@ -150,9 +150,7 @@
       <div class="zss-mobile-composer-layer" aria-hidden="true" hidden>
         <div class="zss-mobile-composer-backdrop"></div>
         <div class="zss-mobile-composer-stage">
-          <div class="zss-mobile-composer-origin" aria-hidden="true"></div>
           <section class="zss-mobile-composer-panel" role="dialog" aria-modal="true" aria-label="写下此刻">
-            <div class="zss-mobile-composer-surface" aria-hidden="true"></div>
             <div class="zss-mobile-composer-head">
               <span class="zss-mobile-composer-grabber"></span>
               <strong class="zss-mobile-composer-title">写下此刻</strong>
@@ -194,45 +192,43 @@
     const editor = layer.querySelector(".cm-content");
     const send = layer.querySelector(".zss-send-button");
     const createButton = document.querySelector(".zss-mobile-create");
+    let revealTimer = null;
+    let closeTimer = null;
     const openSheet = () => {
-      const rect = createButton.getBoundingClientRect();
-      const origin = 27;
-      const originX = Math.max(
-        origin,
-        Math.min(window.innerWidth - origin, rect.left + rect.width / 2),
-      );
-      const originBottom = Math.max(
-        origin,
-        Math.min(
-          window.innerHeight - origin,
-          window.innerHeight - (rect.top + rect.height / 2),
-        ),
-      );
-      layer.style.setProperty("--zss-mobile-composer-origin-x", `${originX}px`);
-      layer.style.setProperty(
-        "--zss-mobile-composer-origin-bottom",
-        `${originBottom}px`,
-      );
+      if (revealTimer !== null) clearTimeout(revealTimer);
+      if (closeTimer !== null) clearTimeout(closeTimer);
+      closeTimer = null;
       layer.hidden = false;
-      layer.classList.remove("is-closing");
+      layer.classList.remove("is-closing", "is-open");
+      layer.classList.add("is-active");
       layer.setAttribute("aria-hidden", "false");
       app.classList.add("has-open-mobile-composer");
       document.body.classList.add("inkprint-mobile-composer-open");
-      void layer.offsetWidth;
-      requestAnimationFrame(() => layer.classList.add("is-open"));
-      setTimeout(() => editor.focus(), 40);
+      editor.focus();
+      revealTimer = setTimeout(() => {
+        revealTimer = null;
+        void layer.offsetWidth;
+        layer.classList.add("is-open");
+        document.body.classList.add("inkprint-mobile-composer-revealed");
+      }, 120);
     };
     const closeSheet = () => {
+      if (revealTimer !== null) clearTimeout(revealTimer);
+      revealTimer = null;
       layer.classList.remove("is-open");
       layer.classList.add("is-closing");
       layer.setAttribute("aria-hidden", "true");
-      app.classList.remove("has-open-mobile-composer");
-      document.body.classList.remove("inkprint-mobile-composer-open");
       editor.blur();
-      setTimeout(() => {
-        layer.classList.remove("is-closing");
+      closeTimer = setTimeout(() => {
+        closeTimer = null;
+        layer.classList.remove("is-active", "is-closing");
         layer.hidden = true;
-      }, 460);
+        app.classList.remove("has-open-mobile-composer");
+        document.body.classList.remove(
+          "inkprint-mobile-composer-open",
+          "inkprint-mobile-composer-revealed",
+        );
+      }, 300);
     };
     createButton.addEventListener("click", openSheet);
     layer.querySelector(".zss-mobile-composer-backdrop").addEventListener("click", closeSheet);
