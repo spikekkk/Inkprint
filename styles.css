@@ -4258,6 +4258,10 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
     pointer-events: auto;
   }
 
+  .zss-mobile-composer-layer.is-keyboard-open .zss-mobile-composer-panel {
+    padding-bottom: 8px;
+  }
+
   .zss-mobile-composer-head {
     position: relative;
     min-height: 46px;
@@ -4418,7 +4422,7 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
   }
 
   .zss-mobile-composer-panel .zss-composer.is-mobile-tags-open .zss-composer-tag-row {
-    max-height: 44px;
+    max-height: 36px;
     display: flex;
     margin: 0;
     opacity: 1;
@@ -4428,8 +4432,10 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
   }
 
   .zss-mobile-composer-panel button.zss-composer-tag {
-    min-height: 40px;
-    padding: 6px 12px;
+    min-height: 32px;
+    padding: 4px 10px;
+    font-size: 11px;
+    line-height: 1.2;
   }
 
   .zss-mobile-create {
@@ -4648,7 +4654,8 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
   }
 
   .zss-entry-actions {
-    gap: 4px;
+    align-items: center;
+    gap: 18px;
     opacity: 1;
   }
 
@@ -4693,11 +4700,26 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
     font-size: 11px;
   }
 
-  .zss-entry-action {
-    min-height: 40px;
-    padding: 8px 10px;
+  .zss-entry button.zss-entry-action {
+    min-height: 36px;
+    padding: 6px 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
     color: var(--zss-muted);
     font-size: 12px;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .zss-entry button.zss-entry-action:hover,
+  .zss-entry button.zss-entry-action:focus-visible {
+    background: transparent;
+    box-shadow: none;
+    color: var(--text-normal);
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
   .zss-calendar-card {

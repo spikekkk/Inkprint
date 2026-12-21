@@ -33,6 +33,9 @@ export class Composer {
   private mobileAppRoot: HTMLElement | null = null;
   private mobileCloseTimer: number | null = null;
   private mobileViewportAttached = false;
+  private mobileKeyboardHeight = 0;
+  private mobileBaselineHeight = 0;
+  private mobileKeyboardEpoch = 0;
 
   constructor(parent: HTMLElement, private readonly options: ComposerOptions) {
     this.el = parent.createEl("section", {
@@ -434,16 +437,23 @@ export class Composer {
       window.clearTimeout(this.mobileCloseTimer);
       this.mobileCloseTimer = null;
     }
+    this.mobileBaselineHeight = window.innerHeight;
+    this.mobileKeyboardHeight = 0;
+    this.mobileKeyboardEpoch = window.performance.now();
     layer.hidden = false;
+    layer.classList.remove("is-keyboard-open");
     layer.setAttribute("aria-hidden", "false");
     this.mobileAppRoot?.classList.add("has-open-mobile-composer");
     document.body.classList.add("inkprint-mobile-composer-open");
     this.attachMobileViewport();
     this.syncMobileViewport();
     window.requestAnimationFrame(() => {
-      if (!layer.hidden) layer.classList.add("is-open");
+      if (layer.hidden) return;
+      layer.classList.add("is-open");
+      if (document.activeElement !== this.editor.view.contentDOM) this.editor.focus();
     });
-    this.focusSoon();
+    // Keep the first focus inside the original tap/click gesture so mobile WebViews open the keyboard.
+    this.editor.view.contentDOM.focus({ preventScroll: true });
   }
 
   private closeMobileSheet(): void {
@@ -451,10 +461,12 @@ export class Composer {
     if (!layer || layer.hidden) return;
     this.setMobileTagsOpen(false);
     layer.classList.remove("is-open");
+    layer.classList.remove("is-keyboard-open");
     layer.setAttribute("aria-hidden", "true");
     this.mobileAppRoot?.classList.remove("has-open-mobile-composer");
     document.body.classList.remove("inkprint-mobile-composer-open");
     this.detachMobileViewport();
+    this.mobileKeyboardHeight = 0;
     if (this.editingEntryId) this.cancelEdit();
     this.editor.view.contentDOM.blur();
     if (this.mobileCloseTimer !== null) window.clearTimeout(this.mobileCloseTimer);
@@ -484,6 +496,10 @@ export class Composer {
     window.addEventListener("orientationchange", this.handleMobileViewportChange);
     window.visualViewport?.addEventListener("resize", this.handleMobileViewportChange);
     window.visualViewport?.addEventListener("scroll", this.handleMobileViewportChange);
+    window.addEventListener("keyboardWillShow", this.handleCapacitorKeyboardShow);
+    window.addEventListener("keyboardDidShow", this.handleCapacitorKeyboardShow);
+    window.addEventListener("keyboardWillHide", this.handleCapacitorKeyboardHide);
+    window.addEventListener("keyboardDidHide", this.handleCapacitorKeyboardHide);
   }
 
   private detachMobileViewport(): void {
@@ -493,17 +509,48 @@ export class Composer {
     window.removeEventListener("orientationchange", this.handleMobileViewportChange);
     window.visualViewport?.removeEventListener("resize", this.handleMobileViewportChange);
     window.visualViewport?.removeEventListener("scroll", this.handleMobileViewportChange);
+    window.removeEventListener("keyboardWillShow", this.handleCapacitorKeyboardShow);
+    window.removeEventListener("keyboardDidShow", this.handleCapacitorKeyboardShow);
+    window.removeEventListener("keyboardWillHide", this.handleCapacitorKeyboardHide);
+    window.removeEventListener("keyboardDidHide", this.handleCapacitorKeyboardHide);
   }
 
   private syncMobileViewport(): void {
     const layer = this.mobileLayer;
     if (!layer) return;
     const viewport = window.visualViewport;
-    const height = Math.max(240, Math.round(viewport?.height ?? window.innerHeight));
-    const top = Math.max(0, Math.round(viewport?.offsetTop ?? 0));
+    const visualHeight = Math.max(240, Math.round(viewport?.height ?? window.innerHeight));
+    const visualTop = Math.max(0, Math.round(viewport?.offsetTop ?? 0));
+    const baseline = this.mobileBaselineHeight || window.innerHeight;
+    const availableWithoutKeyboard =
+      this.mobileKeyboardHeight > 0
+        ? Math.max(240, baseline - this.mobileKeyboardHeight)
+        : visualHeight;
+    const height = Math.min(visualHeight, availableWithoutKeyboard);
+    const top = height === visualHeight ? visualTop : 0;
+    const keyboardOpen = this.mobileKeyboardHeight > 0 || baseline - height > 120;
     layer.style.setProperty("--zss-mobile-viewport-height", `${height}px`);
     layer.style.setProperty("--zss-mobile-viewport-top", `${top}px`);
+    layer.classList.toggle("is-keyboard-open", keyboardOpen);
   }
+
+  private readonly handleCapacitorKeyboardShow = (event: Event): void => {
+    if (event.timeStamp > 0 && event.timeStamp < this.mobileKeyboardEpoch) return;
+    const keyboardEvent = event as Event & {
+      keyboardHeight?: number;
+      detail?: { keyboardHeight?: number };
+    };
+    const value = keyboardEvent.keyboardHeight ?? keyboardEvent.detail?.keyboardHeight;
+    if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) return;
+    this.mobileKeyboardHeight = Math.round(value);
+    this.syncMobileViewport();
+  };
+
+  private readonly handleCapacitorKeyboardHide = (event: Event): void => {
+    if (event.timeStamp > 0 && event.timeStamp < this.mobileKeyboardEpoch) return;
+    this.mobileKeyboardHeight = 0;
+    this.syncMobileViewport();
+  };
 
   private focusSoon(): void {
     window.setTimeout(() => {

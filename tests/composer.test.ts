@@ -181,7 +181,22 @@ describe("Composer mobile sheet", () => {
     composer.focus();
     expect(layer?.hidden).toBe(false);
     expect(app.classList.contains("has-open-mobile-composer")).toBe(true);
+    expect(document.activeElement).toBe(layer?.querySelector(".cm-content"));
     await vi.waitFor(() => expect(layer?.classList.contains("is-open")).toBe(true));
+
+    const baseline = window.innerHeight;
+    const keyboardShow = new Event("keyboardWillShow");
+    Object.defineProperty(keyboardShow, "keyboardHeight", { value: 300 });
+    window.dispatchEvent(keyboardShow);
+    expect(layer?.style.getPropertyValue("--zss-mobile-viewport-height")).toBe(
+      `${baseline - 300}px`,
+    );
+    expect(layer?.classList.contains("is-keyboard-open")).toBe(true);
+    window.dispatchEvent(new Event("keyboardDidHide"));
+    expect(layer?.style.getPropertyValue("--zss-mobile-viewport-height")).toBe(
+      `${baseline}px`,
+    );
+    expect(layer?.classList.contains("is-keyboard-open")).toBe(false);
 
     const tagTool = layer?.querySelector<HTMLButtonElement>('[aria-label="标签"]');
     expect(tagTool?.getAttribute("aria-expanded")).toBe("false");

@@ -46,7 +46,10 @@ describe("composer mobile toolbar layout", () => {
     expect(tools).toContain("visibility: visible;");
     expect(tagRow).toContain("display: none;");
     expect(openTagRow).toContain("display: flex;");
-    expect(openTagRow).toContain("max-height: 44px;");
+    expect(openTagRow).toContain("max-height: 36px;");
+    expect(styles).toMatch(
+      /\.zss-mobile-composer-panel button\.zss-composer-tag\s*\{[^}]*min-height:\s*32px;/s,
+    );
   });
 
   it("aligns the mobile drawer below Obsidian's native header", () => {
@@ -58,6 +61,9 @@ describe("composer mobile toolbar layout", () => {
     expect(drawer).toContain("backdrop-filter: none;");
     expect(styles).toMatch(
       /@media \(max-width: 700px\)[\s\S]*?\.zss-page-heading h1\s*\{[^}]*display:\s*none;/,
+    );
+    expect(styles).toMatch(
+      /\.zss-entry button\.zss-entry-action\s*\{[^}]*background:\s*transparent;[^}]*box-shadow:\s*none;/s,
     );
   });
 });

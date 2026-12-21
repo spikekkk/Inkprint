@@ -154,10 +154,11 @@ export class AppShell {
     this.todayHandler?.();
     this.setPage("journal");
     this.setDrawerOpen(false);
-    window.setTimeout(() => {
-      if (this.composerFocusHandler) this.composerFocusHandler();
-      else this.focusComposerWhenReady();
-    }, 0);
+    if (this.composerFocusHandler) {
+      this.composerFocusHandler();
+      return;
+    }
+    this.focusComposerWhenReady();
   }
 
   setComposerFocusHandler(handler: (() => void) | null): void {
