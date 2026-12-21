@@ -182,6 +182,9 @@ describe("Composer mobile sheet", () => {
     expect(layer?.hidden).toBe(false);
     expect(app.classList.contains("has-open-mobile-composer")).toBe(true);
     expect(document.activeElement).toBe(layer?.querySelector(".cm-content"));
+    expect(
+      layer?.querySelector(".zss-mobile-composer-dismiss")?.textContent,
+    ).toBe("收起");
     await vi.waitFor(() => expect(layer?.classList.contains("is-open")).toBe(true));
 
     const baseline = window.innerHeight;

@@ -46,12 +46,15 @@ describe("composer mobile toolbar layout", () => {
     expect(tools).toContain("visibility: visible;");
     expect(tagRow).toContain("display: none;");
     expect(openTagRow).toContain("display: flex;");
-    expect(openTagRow).toContain("max-height: 30px;");
+    expect(openTagRow).toContain("max-height: 32px;");
     expect(styles).toMatch(
-      /\.zss-mobile-composer-panel button\.zss-composer-tag\s*\{[^}]*min-height:\s*26px;/s,
+      /\.zss-mobile-composer-panel button\.zss-composer-tag\s*\{[^}]*min-height:\s*28px;/s,
     );
     expect(styles).toMatch(
-      /\.zss-mobile-composer-panel \.zss-send-button,[\s\S]*?\{[^}]*width:\s*58px;[^}]*height:\s*36px;[^}]*border-radius:\s*18px;/s,
+      /\.zss-mobile-composer-panel \.zss-send-button,[\s\S]*?\{[^}]*width:\s*58px;[^}]*height:\s*44px;[^}]*border-radius:\s*22px;/s,
+    );
+    expect(styles).toMatch(
+      /\.zss-mobile-composer-panel \.zss-send-button::before\s*\{[^}]*width:\s*58px;[^}]*height:\s*36px;[^}]*border-radius:\s*18px;/s,
     );
     expect(styles).toMatch(
       /\.zss-mobile-composer-panel \.zss-composer-editor-host\s*\{[^}]*min-height:\s*100px;[^}]*border-radius:\s*16px;/s,
@@ -73,6 +76,12 @@ describe("composer mobile toolbar layout", () => {
     );
     expect(styles).toMatch(
       /button\.zss-calendar-pull\s*\{[^}]*touch-action:\s*none;[^}]*--zss-calendar-pull-offset/s,
+    );
+    expect(styles).toMatch(
+      /button\.zss-calendar-pull\s*\{[^}]*min-height:\s*44px;/s,
+    );
+    expect(styles).toMatch(
+      /\.zss-entry button\.zss-entry-action\s*\{[^}]*min-height:\s*44px;/s,
     );
   });
 });
