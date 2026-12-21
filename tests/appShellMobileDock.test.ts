@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { DEFAULT_SETTINGS } from "../src/settings/defaults";
 import { AppShell, type AppShellServices } from "../src/ui/AppShell";
 
-describe("AppShell mobile dock", () => {
-  it("provides four primary destinations and one create action", () => {
+describe("AppShell mobile controls", () => {
+  it("renders one create action while navigation stays in the drawer", () => {
     const host = document.createElement("div");
     const onPageChange = vi.fn();
     const shell = new AppShell({
@@ -31,27 +31,12 @@ describe("AppShell mobile dock", () => {
     shell.mount();
     expect(onPageChange).toHaveBeenLastCalledWith("journal");
 
-    const items = Array.from(
-      host.querySelectorAll<HTMLButtonElement>(".zss-mobile-dock-item"),
-    );
-    expect(items.map((item) => item.textContent)).toEqual([
-      "今日",
-      "待办",
-      "统计",
-      "文件",
-    ]);
-    expect(items[0].classList.contains("is-active")).toBe(true);
+    expect(host.querySelector(".zss-mobile-dock")).toBeNull();
     expect(
       host.querySelector<HTMLButtonElement>(".zss-mobile-create")?.getAttribute(
         "aria-label",
       ),
     ).toBe("回到今天并开始记录");
-    expect(items.map((item) => item.getAttribute("aria-label"))).toEqual([
-      "今日",
-      "待办",
-      "统计",
-      "文件",
-    ]);
     expect(host.querySelector(".zss-mobile-header")).toBeNull();
     expect(
       host.querySelectorAll(".zss-mobile-drawer .zss-nav-item"),
@@ -60,11 +45,13 @@ describe("AppShell mobile dock", () => {
       host.querySelector(".zss-mobile-drawer .zss-sidebar-stats"),
     ).not.toBeNull();
 
-    items[1].click();
+    shell.setPage("tasks");
     expect(onPageChange).toHaveBeenLastCalledWith("tasks");
-    expect(items[1].classList.contains("is-active")).toBe(true);
-    expect(items[0].classList.contains("is-active")).toBe(false);
-    expect(items[1].getAttribute("aria-current")).toBe("page");
+    const tasks = host.querySelector<HTMLButtonElement>(
+      '.zss-mobile-drawer [data-zss-nav="tasks"]',
+    );
+    expect(tasks?.classList.contains("is-active")).toBe(true);
+    expect(tasks?.getAttribute("aria-current")).toBe("page");
     shell.dispose();
   });
 });

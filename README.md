@@ -22,7 +22,7 @@ Inkprint is a mobile-first daily journal plugin for Obsidian. It brings quick ca
 - Browse related entries by tag and search across the workspace.
 - Browse folders and notes in the vault overview, detect templates, rename folders, and create or edit Markdown files. Deletion uses Obsidian's native confirmation and trash settings.
 - Share the same page state between the desktop sidebar and the mobile drawer.
-- On mobile, writing opens in a dedicated keyboard-aware bottom sheet; tags appear only when requested. Desktop keeps the compact progressive composer. Navigation uses an icon-only floating glass capsule with one accent create button.
+- On mobile, writing opens in a dedicated keyboard-aware bottom sheet; tags appear only when requested. Desktop keeps the compact progressive composer. Mobile navigation reuses Obsidian's native action bar with an Inkprint sidebar action and one accent create button.
 - Use Obsidian 1.13 or later and its declarative plugin settings API.
 
 ## Where your data lives
@@ -106,7 +106,7 @@ Inkprint 是一个移动端优先的 Obsidian 日记插件。它把随手记录�
 - 在文件总览中浏览文件夹、检测 Template、重命名文件夹、新建或编辑 Markdown；删除交由 Obsidian 原生确认与回收站设置处理。
 - 桌面侧栏与手机抽屉共享同一套页面状态。
 - 手机端的写作入口会打开独立的键盘友好底部面板，标签仅在主动点击时展开；桌面端继续使用简洁的渐进式输入卡片。
-- 手机端使用纯图标浮动玻璃导航胶囊与单一强调色新建按钮，抽屉直接衔接 Obsidian 原生顶部工具栏。
+- 手机端直接复用 Obsidian 原生底部工具栏，并注入 Inkprint 侧栏入口与单一强调色新建按钮；抽屉衔接 Obsidian 原生顶部工具栏。
 - 使用 Obsidian 1.13+ 声明式插件设置 API。
 
 ### 数据位置

@@ -51,12 +51,13 @@ describe("Craft content and Liquid Glass control layers", () => {
     expect(styles).toMatch(/\.zss-entry::after\s*\{[^}]*display:\s*none;/s);
   });
 
-  it("uses a floating glass mobile dock with one tinted create action", () => {
+  it("reuses Obsidian's native mobile navbar with one separate create action", () => {
+    expect(styles).not.toContain(".zss-mobile-dock");
     expect(styles).toMatch(
-      /\.zss-mobile-dock-nav\s*\{[^}]*border-radius:\s*999px;[^}]*backdrop-filter:\s*blur\(28px\)\s+saturate\(1\.5\);/s,
+      /body\.inkprint-mobile-navbar-active\s+\.mobile-navbar\.inkprint-mobile-navbar-compact\s*\{[^}]*backdrop-filter:\s*blur\(24px\)\s+saturate\(1\.4\);/s,
     );
     expect(styles).toMatch(
-      /\.zss-mobile-create\s*\{[^}]*border-radius:\s*50%;[^}]*background-image:\s*var\(--zss-glass-action-sheen\);/s,
+      /\.zss-mobile-create\s*\{[^}]*position:\s*fixed;[^}]*border-radius:\s*50%;[^}]*background-image:\s*var\(--zss-glass-action-sheen\);/s,
     );
     expect(styles).toMatch(/\.zss-send-button\s*\{[^}]*border-radius:\s*999px;/s);
   });
@@ -69,7 +70,7 @@ describe("Craft content and Liquid Glass control layers", () => {
       /\.zss-app\.is-reduce-transparency\s*\{[^}]*--zss-glass-filter:\s*none;/s,
     );
     expect(styles).toMatch(
-      /\.zss-mobile-dock-nav\s*\{[^}]*background:\s*var\(--background-secondary\);[^}]*backdrop-filter:\s*none;/s,
+      /body\.inkprint-mobile-navbar-active\s+\.mobile-navbar\.inkprint-mobile-navbar-compact\s*\{[^}]*background:\s*var\(--background-secondary\);[^}]*backdrop-filter:\s*none;/s,
     );
     expect(styles).toMatch(
       /\.zss-mobile-create\s*\{[^}]*background-image:\s*none;[^}]*backdrop-filter:\s*none;/s,

@@ -121,6 +121,52 @@ button {
   color: var(--text-normal);
 }
 
+.mobile-navbar,
+.mobile-navbar * {
+  box-sizing: border-box;
+}
+
+.mobile-navbar {
+  position: fixed;
+  left: 8px;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  z-index: 60;
+  width: max-content;
+  height: 58px;
+  padding: 5px;
+  border-radius: 999px;
+}
+
+.mobile-navbar-actions {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.mobile-navbar-action {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  box-shadow: none;
+}
+
+.mobile-navbar-action:active {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.zss-mobile-create {
+  --zss-mobile-create-right: 12px;
+  --zss-mobile-create-bottom: 14px;
+}
+
 .inkprint-view {
   width: 100vw;
   height: calc(100vh - 52px);

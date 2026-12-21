@@ -10,6 +10,7 @@ import type { StatsService } from "../services/StatsService";
 import type { FutureTaskService } from "../services/FutureTaskService";
 import type { VaultFolderService } from "../services/VaultFolderService";
 import { createPageState, type AppPage } from "./PageState";
+import { MobileNavbarController } from "./MobileNavbarController";
 import { TrashModal } from "./TrashModal";
 
 export interface AppShellServices {
@@ -43,17 +44,6 @@ const PAGES: Array<{ id: AppPage; labelKey: TranslationKey; icon: string }> = [
   { id: "search", labelKey: "nav.search", icon: "search" },
 ];
 
-const MOBILE_DOCK_PAGES: Array<{
-  id: AppPage;
-  labelKey: TranslationKey;
-  icon: string;
-}> = [
-  { id: "journal", labelKey: "dock.journal", icon: "notebook-pen" },
-  { id: "tasks", labelKey: "dock.tasks", icon: "list-todo" },
-  { id: "stats", labelKey: "dock.stats", icon: "chart-no-axes-column" },
-  { id: "vault", labelKey: "dock.vault", icon: "folder-tree" },
-];
-
 export class AppShell {
   private readonly state = createPageState();
   private readonly pageRenderers = new Map<AppPage, PageRenderer>();
@@ -70,6 +60,7 @@ export class AppShell {
   private composerFocusHandler: (() => void) | null = null;
   private drawerReturnFocus: HTMLElement | null = null;
   private chromeObserver: ResizeObserver | null = null;
+  private mobileNavbar: MobileNavbarController | null = null;
 
   constructor(readonly options: AppShellOptions) {}
 
@@ -128,7 +119,22 @@ export class AppShell {
     const drawerTags = this.drawer.createDiv({ cls: "zss-sidebar-tags" });
     void this.populateSidebarTags(drawerTags);
     this.renderTrashButton(this.drawer);
-    this.renderMobileDock(root);
+    this.renderMobileCreateAction(root);
+    this.mobileNavbar = new MobileNavbarController({
+      workspace: this.options.app.workspace,
+      isActive: () =>
+        this.options.container
+          .closest<HTMLElement>(".workspace-leaf")
+          ?.classList.contains("mod-active") ?? true,
+      isComposerOpen: () =>
+        this.root?.classList.contains("has-open-mobile-composer") ?? false,
+      isGlassReduced: () => this.options.settings.reduceTransparency,
+      toggleSidebar: () => this.toggleDrawer(),
+      openComposer: () => this.focusTodayComposer(),
+      getCreateButton: () =>
+        this.root?.querySelector<HTMLButtonElement>(".zss-mobile-create") ?? null,
+    });
+    this.mobileNavbar.start();
     this.observeNativeChrome();
 
     this.unsubscribe = this.state.subscribe((page) => void this.showPage(page));
@@ -216,6 +222,8 @@ export class AppShell {
     window.removeEventListener("orientationchange", this.handleViewportResize);
     this.chromeObserver?.disconnect();
     this.chromeObserver = null;
+    this.mobileNavbar?.stop();
+    this.mobileNavbar = null;
   }
 
   setTodayHandler(handler: () => void): void {
@@ -382,28 +390,8 @@ export class AppShell {
     }
   }
 
-  private renderMobileDock(container: HTMLElement): void {
-    const dock = container.createDiv({
-      cls: "zss-mobile-dock",
-      attr: { role: "navigation", "aria-label": t("sidebar.mainNav") },
-    });
-    const nav = dock.createDiv({ cls: "zss-mobile-dock-nav" });
-    for (const page of MOBILE_DOCK_PAGES) {
-      const button = nav.createEl("button", {
-        cls: "zss-mobile-dock-item",
-        attr: {
-          type: "button",
-          "data-zss-nav": page.id,
-          "aria-label": t(page.labelKey),
-        },
-      });
-      const icon = button.createSpan({ cls: "zss-mobile-dock-icon" });
-      setIcon(icon, page.icon);
-      button.createSpan({ text: t(page.labelKey) });
-      button.addEventListener("click", () => this.setPage(page.id));
-    }
-
-    const create = dock.createEl("button", {
+  private renderMobileCreateAction(container: HTMLElement): void {
+    const create = container.createEl("button", {
       cls: "zss-mobile-create",
       attr: {
         type: "button",

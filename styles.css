@@ -3521,7 +3521,7 @@ button.zss-search-result small {
 }
 
 .zss-mobile-drawer,
-.zss-mobile-dock {
+.zss-mobile-create {
   display: none;
 }
 
@@ -4115,6 +4115,76 @@ button.zss-relation-picker-item:focus-visible {
   border-color: var(--interactive-accent);
 }
 
+/* Obsidian mobile navbar: reuse the host action bar and only reserve room for the FAB. */
+body.inkprint-mobile-navbar-active .mobile-navbar.inkprint-mobile-navbar-compact {
+  border: 1px solid color-mix(in srgb, var(--text-normal) 9%, transparent);
+  background: color-mix(in srgb, var(--background-primary) 72%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 22%),
+    inset 0 -1px 0 rgb(0 0 0 / 10%),
+    0 10px 28px rgb(0 0 0 / 18%);
+  backdrop-filter: blur(24px) saturate(1.4);
+  -webkit-backdrop-filter: blur(24px) saturate(1.4);
+  transition:
+    opacity 160ms ease,
+    visibility 160ms ease,
+    background 160ms ease;
+}
+
+body.inkprint-mobile-navbar-active.inkprint-mobile-navbar-floating
+  .mobile-navbar.inkprint-mobile-navbar-compact {
+  right: auto;
+  left: max(var(--inkprint-navbar-edge-left, 8px), env(safe-area-inset-left));
+  max-width: calc(
+    100vw - max(var(--inkprint-navbar-edge-left, 8px), env(safe-area-inset-left)) -
+      var(--inkprint-navbar-reserved-right, 76px)
+  );
+  transform: none;
+}
+
+body.inkprint-mobile-navbar-active .mobile-navbar .inkprint-mobile-navbar-hidden {
+  display: none;
+}
+
+body.inkprint-mobile-navbar-active
+  .mobile-navbar
+  .inkprint-mobile-navbar-sidebar-action {
+  min-width: 44px;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+  -webkit-tap-highlight-color: transparent;
+}
+
+body.inkprint-mobile-navbar-active
+  .mobile-navbar
+  .inkprint-mobile-navbar-sidebar-action:active {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+body.inkprint-mobile-navbar-active
+  .mobile-navbar.inkprint-mobile-navbar-compact.inkprint-navbar-reduced-glass {
+  border-color: var(--background-modifier-border);
+  background: var(--background-secondary);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 @media (max-width: 700px) {
   .zss-app {
     grid-template-rows: minmax(0, 1fr);
@@ -4362,91 +4432,13 @@ button.zss-relation-picker-item:focus-visible {
     padding: 6px 12px;
   }
 
-  .zss-mobile-dock {
-    position: fixed;
-    left: 50%;
-    bottom: calc(
-      max(12px, env(safe-area-inset-bottom)) +
-      var(--mobile-navbar-height, 0px)
-    );
-    z-index: 39;
-    width: min(calc(100% - 24px), 372px);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    pointer-events: none;
-    transform: translateX(-50%);
-  }
-
-  .zss-mobile-dock-nav {
-    flex: 1 1 auto;
-    min-width: 0;
-    height: 58px;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    align-items: center;
-    gap: 2px;
-    padding: 5px;
-    border: 1px solid color-mix(in srgb, var(--text-normal) 8%, transparent);
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--background-primary) 62%, transparent);
-    box-shadow:
-      inset 0 1px 0 color-mix(in srgb, var(--zss-glass-highlight) 88%, transparent),
-      inset 0 -1px 0 color-mix(in srgb, var(--zss-glass-shade) 62%, transparent),
-      0 14px 38px color-mix(in srgb, var(--zss-glass-shadow) 88%, transparent);
-    backdrop-filter: blur(28px) saturate(1.5);
-    -webkit-backdrop-filter: blur(28px) saturate(1.5);
-    pointer-events: auto;
-  }
-
-  button.zss-mobile-dock-item {
-    min-width: 0;
-    min-height: 44px;
-    display: grid;
-    grid-template-rows: 24px;
-    place-items: center;
-    padding: 0;
-    border: 0;
-    border-radius: 999px;
-    background: transparent;
-    color: var(--zss-muted);
-    box-shadow: none;
-    cursor: pointer;
-    font-weight: var(--font-medium);
-    line-height: 1.1;
-  }
-
-  button.zss-mobile-dock-item > span:last-child {
-    display: none;
-  }
-
-  button.zss-mobile-dock-item:hover {
-    background: color-mix(in srgb, var(--text-normal) 7%, transparent);
-    color: var(--zss-text);
-  }
-
-  button.zss-mobile-dock-item.is-active {
-    background: color-mix(in srgb, var(--interactive-accent) 11%, transparent);
-    color: var(--text-accent);
-    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--zss-glass-highlight) 74%, transparent);
-  }
-
-  .zss-mobile-dock-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .zss-mobile-dock-icon svg {
-    width: 20px;
-    height: 20px;
-    stroke-width: 1.9;
-  }
-
   .zss-mobile-create {
+    position: fixed;
+    right: max(var(--zss-mobile-create-right, 12px), env(safe-area-inset-right));
+    bottom: max(var(--zss-mobile-create-bottom, 68px), env(safe-area-inset-bottom));
+    z-index: calc(var(--layer-slides, 1000) - 1);
     width: 54px;
     height: 54px;
-    flex: 0 0 54px;
     display: grid;
     place-items: center;
     padding: 0;
@@ -4462,11 +4454,19 @@ button.zss-relation-picker-item:focus-visible {
     backdrop-filter: var(--zss-glass-filter);
     -webkit-backdrop-filter: var(--zss-glass-filter);
     cursor: pointer;
-    pointer-events: auto;
     transition:
+      opacity 160ms ease,
+      visibility 160ms ease,
       background-color 140ms ease,
       box-shadow 140ms ease,
       transform 100ms ease;
+  }
+
+  .zss-mobile-create.is-hidden,
+  body.inkprint-mobile-composer-open .zss-mobile-create {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
   }
 
   .zss-mobile-create:hover {
@@ -4926,7 +4926,7 @@ button.zss-relation-picker-item:focus-visible {
     -webkit-backdrop-filter: none;
   }
 
-  .zss-mobile-dock-nav {
+  body.inkprint-mobile-navbar-active .mobile-navbar.inkprint-mobile-navbar-compact {
     background: var(--background-secondary);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -4966,7 +4966,7 @@ button.zss-relation-picker-item:focus-visible {
   -webkit-backdrop-filter: none;
 }
 
-.zss-app.is-reduce-transparency .zss-mobile-dock-nav {
+body.inkprint-mobile-navbar-active .mobile-navbar.inkprint-mobile-navbar-compact {
   background: var(--background-secondary);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
@@ -4990,10 +4990,13 @@ button.zss-relation-picker-item:focus-visible {
   }
 
   .zss-sidebar,
-  .zss-mobile-dock-nav,
   .zss-composer-tag-row,
   .zss-composer-tools,
   .zss-relation-panel {
+    border-color: var(--background-modifier-border);
+  }
+
+  body.inkprint-mobile-navbar-active .mobile-navbar.inkprint-mobile-navbar-compact {
     border-color: var(--background-modifier-border);
   }
 }
@@ -5014,8 +5017,7 @@ button.zss-relation-picker-item:focus-visible {
   button.zss-composer-tag,
   .zss-composer-tools,
   button.zss-tool-button,
-  .zss-mobile-dock-nav,
-  button.zss-mobile-dock-item,
+  .mobile-navbar.inkprint-mobile-navbar-compact,
   .zss-mobile-create {
     transition: none;
   }

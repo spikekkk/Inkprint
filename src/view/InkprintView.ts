@@ -34,7 +34,7 @@ export class InkprintView extends ItemView {
   private shell: AppShell | null = null;
   private journal: JournalPage | null = null;
   private dailyIndex: DailyIndex | null = null;
-  private mobileMenuAction: HTMLElement | null = null;
+  private mobileSearchAction: HTMLElement | null = null;
 
   constructor(
     leaf: WorkspaceLeaf,
@@ -116,18 +116,21 @@ export class InkprintView extends ItemView {
     this.shell.registerPage("tasks", (container) => tasks.render(container));
     this.shell.registerPage("vault", (container) => vault.render(container));
     this.shell.mount();
-    if (Platform.isMobile && (!this.mobileMenuAction || !this.mobileMenuAction.isConnected)) {
-      this.mobileMenuAction = this.addAction(
-        "panel-left-open",
-        t("sidebar.menu"),
-        () => this.shell?.toggleDrawer(),
+    if (
+      Platform.isMobile &&
+      (!this.mobileSearchAction || !this.mobileSearchAction.isConnected)
+    ) {
+      this.mobileSearchAction = this.addAction(
+        "search",
+        t("nav.search"),
+        () => this.shell?.setPage("search"),
       );
     }
   }
 
   async onClose(): Promise<void> {
-    this.mobileMenuAction?.remove();
-    this.mobileMenuAction = null;
+    this.mobileSearchAction?.remove();
+    this.mobileSearchAction = null;
     this.journal?.dispose();
     this.journal = null;
     this.shell?.dispose();

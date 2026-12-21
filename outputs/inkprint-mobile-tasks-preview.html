@@ -7,15 +7,15 @@
   <link rel="stylesheet" href="../styles.css">
   <link rel="stylesheet" href="inkprint-mobile-preview.css">
 </head>
-<body class="theme-dark">
+<body class="theme-dark inkprint-mobile-navbar-active inkprint-mobile-navbar-floating">
   <header class="preview-native-header">
     <button class="preview-native-button" aria-label="Obsidian 侧边栏">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
     <strong>未来待办</strong>
     <div class="preview-native-actions">
-      <button class="preview-native-button" aria-label="打开 Inkprint 菜单">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M9 5v14"/></svg>
+      <button class="preview-native-button" aria-label="全局搜索">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
       </button>
       <button class="preview-native-button" aria-label="更多选项">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
@@ -88,29 +88,25 @@
         </main>
       </div>
 
-      <div class="zss-mobile-dock">
-        <div class="zss-mobile-dock-nav">
-          <button class="zss-mobile-dock-item">
-            <span class="zss-mobile-dock-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 4h10l2 2v14H6zM9 9h6M9 13h6"/></svg></span>
-            <span>今日</span>
+      <nav class="mobile-navbar inkprint-mobile-navbar-compact" aria-label="Obsidian 移动工具栏">
+        <div class="mobile-navbar-actions">
+          <button class="mobile-navbar-action clickable-icon inkprint-mobile-navbar-sidebar-action" type="button" aria-label="打开 Inkprint 菜单">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M9 5v14"/></svg>
           </button>
-          <button class="zss-mobile-dock-item is-active">
-            <span class="zss-mobile-dock-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 7h14M5 12h14M5 17h14"/><path d="m8 7 1.5 1.5L12 6"/></svg></span>
-            <span>待办</span>
+          <button class="mobile-navbar-action clickable-icon mobile-navbar-action-quick-switcher" type="button" aria-label="快速切换">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
           </button>
-          <button class="zss-mobile-dock-item">
-            <span class="zss-mobile-dock-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 19V9M12 19V5M18 19v-7"/></svg></span>
-            <span>统计</span>
+          <button class="mobile-navbar-action clickable-icon mobile-navbar-action-tabs" type="button" aria-label="标签页">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="6" width="16" height="14" rx="2"/><path d="M7 6V4h10v2"/></svg>
           </button>
-          <button class="zss-mobile-dock-item">
-            <span class="zss-mobile-dock-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3.5 7.5h6l2 2h9v9h-17z"/></svg></span>
-            <span>文件</span>
+          <button class="mobile-navbar-action clickable-icon mobile-navbar-action-menu" type="button" aria-label="更多">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
           </button>
         </div>
-        <button class="zss-mobile-create" aria-label="新建记录">
-          <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-        </button>
-      </div>
+      </nav>
+      <button class="zss-mobile-create" aria-label="写下此刻">
+        <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
     </div>
   </div>
 </body>

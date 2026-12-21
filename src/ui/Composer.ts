@@ -160,6 +160,7 @@ export class Composer {
     this.mobileLayer?.remove();
     this.mobileLayer = null;
     this.mobileAppRoot = null;
+    document.body.classList.remove("inkprint-mobile-composer-open");
     this.editor.destroy();
     this.el.remove();
   }
@@ -436,6 +437,7 @@ export class Composer {
     layer.hidden = false;
     layer.setAttribute("aria-hidden", "false");
     this.mobileAppRoot?.classList.add("has-open-mobile-composer");
+    document.body.classList.add("inkprint-mobile-composer-open");
     this.attachMobileViewport();
     this.syncMobileViewport();
     window.requestAnimationFrame(() => {
@@ -451,6 +453,7 @@ export class Composer {
     layer.classList.remove("is-open");
     layer.setAttribute("aria-hidden", "true");
     this.mobileAppRoot?.classList.remove("has-open-mobile-composer");
+    document.body.classList.remove("inkprint-mobile-composer-open");
     this.detachMobileViewport();
     if (this.editingEntryId) this.cancelEdit();
     this.editor.view.contentDOM.blur();
