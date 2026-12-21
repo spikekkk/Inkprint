@@ -2,6 +2,7 @@ import { normalizePath, type Vault } from "obsidian";
 import { parseDailyEntries } from "../domain/dailyEntry";
 import { getIntlLocale } from "../i18n";
 import type { DailyIndex } from "./DailyIndex";
+import { listMarkdownFilesInFolder } from "./VaultFiles";
 
 export type StatsPeriod = "week" | "month" | "year";
 
@@ -45,9 +46,7 @@ export class StatsService {
       }));
     }
     const folder = normalizePath(this.config.dailyFolder);
-    const files = this.vault
-      .getFiles()
-      .filter((file) => file.extension === "md" && file.path.startsWith(`${folder}/`));
+    const files = listMarkdownFilesInFolder(this.vault, folder, true);
     const entries: StatsEntry[] = [];
 
     for (const file of files) {

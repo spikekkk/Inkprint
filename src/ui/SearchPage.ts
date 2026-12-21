@@ -7,6 +7,7 @@ import {
   type SearchResultContainer,
 } from "obsidian";
 import { t } from "../i18n";
+import { listMarkdownFilesInFolder } from "../services/VaultFiles";
 import type { AppShell } from "./AppShell";
 
 interface SearchSource {
@@ -96,12 +97,13 @@ export class SearchPage {
       });
     }
 
-    const longformFiles = vault
-      .getFiles()
+    const longformFiles = listMarkdownFilesInFolder(
+      vault,
+      longformFolder,
+      true,
+    )
       .filter(
         (file) =>
-          file.extension === "md" &&
-          file.path.startsWith(`${longformFolder}/`) &&
           !this.shell.options.services.daily.isDailyPath(file.path),
       );
     for (const file of longformFiles) {

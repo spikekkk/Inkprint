@@ -1,5 +1,6 @@
 import { normalizePath, type TFile, type Vault } from "obsidian";
 import { t } from "../i18n";
+import { listMarkdownFilesInFolder } from "./VaultFiles";
 
 export interface LongformInput {
   title: string;
@@ -68,13 +69,10 @@ export class LongformService {
       const file = this.vault.getFileByPath(normalizePath(`${normalized}/${name}`));
       if (file) return file;
     }
-    if (typeof this.vault.getFiles !== "function") return null;
     return (
-      this.vault
-        .getFiles()
+      listMarkdownFilesInFolder(this.vault, normalized, false)
         .find(
           (file) =>
-            file.path.startsWith(`${normalized}/`) &&
             ["template.md", "_template.md"].includes(file.name.toLowerCase()) &&
             file.path.slice(normalized.length + 1).indexOf("/") < 0,
         ) ?? null

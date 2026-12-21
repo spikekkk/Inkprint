@@ -74,6 +74,8 @@ The production build writes `main.js` to the repository root. A GitHub release m
 - `manifest.json`
 - `styles.css`
 
+Pushing a version tag also runs the release workflow, which tests and rebuilds the plugin, creates GitHub build provenance attestations, and publishes those three files.
+
 ## Privacy
 
 Inkprint runs entirely locally. It contains no accounts, telemetry, remote AI, advertising, or network requests, and only accesses the current vault.
@@ -134,6 +136,8 @@ Daily 记录包含可读正文、隐藏的 `journal-meta` 元数据和稳定块 
 ```
 
 重启 Obsidian 后在第三方插件中启用“Inkprint”。
+
+推送版本标签时，发布 workflow 会自动运行测试与构建、生成 GitHub 构建来源证明，并发布 `main.js`、`manifest.json` 和 `styles.css`。
 
 ### 隐私
 

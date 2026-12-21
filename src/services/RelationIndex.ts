@@ -3,6 +3,7 @@ import { parseDailyEntries } from "../domain/dailyEntry";
 import { extractRelationTargets } from "../domain/references";
 import type { RelationTarget } from "../domain/types";
 import type { DailyIndex } from "./DailyIndex";
+import { listMarkdownFilesInFolder } from "./VaultFiles";
 
 export interface RelationSource {
   day: string;
@@ -74,9 +75,7 @@ export class RelationIndex {
       return;
     }
     const folder = normalizePath(dailyFolder);
-    const files = vault
-      .getFiles()
-      .filter((file) => file.extension === "md" && file.path.startsWith(`${folder}/`));
+    const files = listMarkdownFilesInFolder(vault, folder, true);
     const sources: RelationSource[] = [];
 
     for (const file of files) {

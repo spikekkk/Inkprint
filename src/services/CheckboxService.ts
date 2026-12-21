@@ -2,6 +2,7 @@ import { normalizePath, type TFile, type Vault } from "obsidian";
 import { t } from "../i18n";
 import type { DailyIndex } from "./DailyIndex";
 import { dailyNotePathForDate } from "./DailyNoteSettings";
+import { listMarkdownFilesInFolder } from "./VaultFiles";
 
 export interface DailyCheckbox {
   lineIndex: number;
@@ -46,9 +47,7 @@ export class CheckboxService {
         .sort((first, second) => second.date.localeCompare(first.date));
     }
     const folder = normalizePath(this.config.dailyFolder);
-    const files = this.vault
-      .getFiles()
-      .filter((file) => file.extension === "md" && file.path.startsWith(`${folder}/`))
+    const files = listMarkdownFilesInFolder(this.vault, folder, true)
       .sort((first, second) => second.basename.localeCompare(first.basename));
     const candidates: CheckboxCandidate[] = [];
 

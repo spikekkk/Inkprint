@@ -17,6 +17,7 @@ import {
   dailyDateKeyFromPath,
   dailyNotePathForDate,
 } from "./DailyNoteSettings";
+import { listMarkdownFilesInFolder } from "./VaultFiles";
 
 export interface DailyFileRecord {
   path: string;
@@ -242,14 +243,9 @@ export class DailyIndex {
 
   private dailyFiles(): TFile[] {
     const folder = normalizePath(this.config.dailyFolder);
-    return this.vault
-      .getFiles()
+    return listMarkdownFilesInFolder(this.vault, folder, true)
       .filter(
         (file) =>
-          file.extension === "md" &&
-          (!folder ||
-            file.path === folder ||
-            file.path.startsWith(`${folder}/`)) &&
           dailyDateKeyFromPath(file.path, {
             folder,
             format: this.config.dailyFormat ?? "YYYY-MM-DD",

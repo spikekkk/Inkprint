@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { TFile, type Vault } from "obsidian";
+import { TFile, TFolder, type Vault } from "obsidian";
 import { serializeDailyEntry } from "../src/domain/dailyEntry";
 import { CheckboxService } from "../src/services/CheckboxService";
 import { DailyIndex } from "../src/services/DailyIndex";
@@ -38,8 +38,16 @@ describe("DailyIndex", () => {
       [files[2].path, ""],
     ]);
     const cachedRead = vi.fn(async (target: TFile) => contents.get(target.path) ?? "");
+    const dailyFolder = Object.assign(new TFolder(), {
+      path: "Daily",
+      name: "Daily",
+      children: files,
+      isRoot: () => false,
+    });
     const vault = {
-      getFiles: () => files,
+      getAbstractFileByPath: vi.fn((path: string) =>
+        path === "Daily" ? dailyFolder : null,
+      ),
       cachedRead,
     } as unknown as Vault;
     const index = new DailyIndex(vault, { dailyFolder: "Daily" });
@@ -82,8 +90,16 @@ describe("DailyIndex", () => {
     ]);
     const handlers = new Map<string, (file: TFile, oldPath?: string) => void>();
     const cachedRead = vi.fn(async (target: TFile) => contents.get(target.path) ?? "");
+    const dailyFolder = Object.assign(new TFolder(), {
+      path: "Daily",
+      name: "Daily",
+      children: [first, second],
+      isRoot: () => false,
+    });
     const vault = {
-      getFiles: () => [first, second],
+      getAbstractFileByPath: vi.fn((path: string) =>
+        path === "Daily" ? dailyFolder : null,
+      ),
       cachedRead,
       on: vi.fn((name: string, handler: (file: TFile, oldPath?: string) => void) => {
         handlers.set(name, handler);

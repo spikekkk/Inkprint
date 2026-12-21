@@ -2,6 +2,7 @@ import { normalizePath, type Vault } from "obsidian";
 import { parseDailyEntries } from "../domain/dailyEntry";
 import { extractFutureTaskDates } from "../domain/taskDates";
 import type { DailyIndex } from "./DailyIndex";
+import { listMarkdownFilesInFolder } from "./VaultFiles";
 
 export { extractFutureTaskDates } from "../domain/taskDates";
 
@@ -29,9 +30,7 @@ export class FutureTaskService {
       return [...(snapshot.futureByDate.get(targetDate) ?? [])];
     }
     const folder = normalizePath(this.config.dailyFolder);
-    const files = this.vault
-      .getFiles()
-      .filter((file) => file.extension === "md" && file.path.startsWith(`${folder}/`));
+    const files = listMarkdownFilesInFolder(this.vault, folder, true);
     const items: FutureTaskItem[] = [];
 
     for (const file of files) {

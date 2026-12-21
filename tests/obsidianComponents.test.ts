@@ -16,7 +16,10 @@ describe("Obsidian component integration", () => {
           commands: { executeCommandById: vi.fn() },
           workspace: { openLinkText: vi.fn() },
         },
-        vault: { getFiles: () => [], cachedRead: vi.fn() },
+        vault: {
+          getAbstractFileByPath: () => null,
+          cachedRead: vi.fn(),
+        },
         settings: {
           dailyFolder: "Daily",
           longformFolder: "Longform",

@@ -6,7 +6,6 @@ import {
   Platform,
   setIcon,
   TFile,
-  TFolder,
 } from "obsidian";
 import {
   extractEntryImageTargets,
@@ -17,6 +16,7 @@ import { createEntryId, createRandomSuffix } from "../domain/ids";
 import type { DailyEntry } from "../domain/types";
 import { getIntlLocale, t } from "../i18n";
 import { createEntryShareImage } from "../services/ShareImageService";
+import { listMarkdownFilesInFolder } from "../services/VaultFiles";
 import type { InkprintSettings } from "../settings/defaults";
 import type { AppShell } from "./AppShell";
 import {
@@ -684,12 +684,13 @@ export class JournalPage {
       });
     }
 
-    const longformFiles = vault
-      .getFiles()
+    const longformFiles = listMarkdownFilesInFolder(
+      vault,
+      longformFolder,
+      true,
+    )
       .filter(
         (file) =>
-          file.extension === "md" &&
-          file.path.startsWith(`${longformFolder}/`) &&
           !this.shell.options.services.daily.isDailyPath(file.path),
       );
     for (const file of longformFiles) {
@@ -752,14 +753,14 @@ export class JournalPage {
   }
 
   private openLongformModal(body: string): void {
-    const folders = [
-      this.settings.longformFolder,
-      ...this.shell.options.vault
-        .getAllLoadedFiles()
-        .filter((file): file is TFolder => file instanceof TFolder)
-        .map((folder) => folder.path)
-        .filter((folder) => folder !== this.settings.longformFolder),
-    ].sort((first, second) => first.localeCompare(second));
+    const folders = Array.from(
+      new Set([
+        this.settings.longformFolder,
+        ...this.shell.options.services.folders
+          .listFolders()
+          .map((folder) => folder.path),
+      ]),
+    ).sort((first, second) => first.localeCompare(second));
     new LongformModal(
       this.shell.options.app,
       body,

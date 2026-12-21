@@ -1,5 +1,6 @@
 import { normalizePath, TFile, TFolder, type App } from "obsidian";
 import { t } from "../i18n";
+import { listVaultFolders } from "./VaultFiles";
 
 export interface FolderSummary {
   folder: TFolder;
@@ -14,9 +15,7 @@ export class VaultFolderService {
   constructor(private readonly app: App) {}
 
   listFolders(): FolderSummary[] {
-    return this.app.vault
-      .getAllLoadedFiles()
-      .filter((file): file is TFolder => file instanceof TFolder)
+    return listVaultFolders(this.app.vault)
       .filter((folder) => !this.isExcluded(folder.path))
       .sort((first, second) => first.path.localeCompare(second.path))
       .map((folder) => {
