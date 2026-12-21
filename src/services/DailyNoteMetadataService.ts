@@ -94,14 +94,13 @@ export class DailyNoteMetadataService {
     dateKey: string,
     useTemplate: boolean,
   ): Promise<void> {
-    const processFrontMatter = this.app?.fileManager?.processFrontMatter;
-    if (typeof processFrontMatter !== "function") return;
+    const fileManager = this.app?.fileManager;
+    if (typeof fileManager?.processFrontMatter !== "function") return;
     const rules = useTemplate ? await this.templateDateRules() : new Map<string, string>();
     const markdown = await this.app!.vault.cachedRead(file);
     if (rules.size === 0 && !/^---\r?\n/.test(markdown)) return;
 
-    await processFrontMatter.call(
-      this.app!.fileManager,
+    await fileManager.processFrontMatter(
       file,
       (frontmatter: Record<string, unknown>) => {
         for (const [property, rawValue] of rules) {
