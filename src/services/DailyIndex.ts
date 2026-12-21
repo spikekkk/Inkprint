@@ -13,6 +13,10 @@ import {
   type CheckboxCandidate,
   type DailyCheckbox,
 } from "./CheckboxService";
+import {
+  dailyDateKeyFromPath,
+  dailyNotePathForDate,
+} from "./DailyNoteSettings";
 
 export interface DailyFileRecord {
   path: string;
@@ -54,6 +58,7 @@ export interface DailyIndexSnapshot {
 
 export interface DailyIndexConfig {
   dailyFolder: string;
+  dailyFormat?: string;
   recognizeLegacyEntries?: boolean;
   concurrency?: number;
 }
@@ -95,7 +100,10 @@ export class DailyIndex {
 
   invalidateDay(day: string): void {
     this.invalidatePath(
-      normalizePath(`${normalizePath(this.config.dailyFolder)}/${day}.md`),
+      dailyNotePathForDate(day, {
+        folder: this.config.dailyFolder,
+        format: this.config.dailyFormat ?? "YYYY-MM-DD",
+      }),
     );
   }
 
@@ -209,12 +217,17 @@ export class DailyIndex {
   }
 
   private parseRecord(file: TFile, markdown: string): DailyFileRecord {
+    const day =
+      dailyDateKeyFromPath(file.path, {
+        folder: this.config.dailyFolder,
+        format: this.config.dailyFormat ?? "YYYY-MM-DD",
+      }) ?? file.basename;
     return {
       path: file.path,
-      day: file.basename,
+      day,
       markdown,
       entries: parseDailyEntries(markdown, {
-        dateKey: file.basename,
+        dateKey: day,
         includeLegacy: this.config.recognizeLegacyEntries,
       }),
       checkboxes: extractDailyCheckboxes(markdown),
@@ -234,7 +247,13 @@ export class DailyIndex {
       .filter(
         (file) =>
           file.extension === "md" &&
-          (!folder || file.path === folder || file.path.startsWith(`${folder}/`)),
+          (!folder ||
+            file.path === folder ||
+            file.path.startsWith(`${folder}/`)) &&
+          dailyDateKeyFromPath(file.path, {
+            folder,
+            format: this.config.dailyFormat ?? "YYYY-MM-DD",
+          }) !== null,
       )
       .sort((first, second) => first.path.localeCompare(second.path));
   }
@@ -256,9 +275,11 @@ export class DailyIndex {
   }
 
   private isDailyPath(path: string): boolean {
-    const folder = normalizePath(this.config.dailyFolder);
-    if (!folder) return path.endsWith(".md");
-    const normalized = normalizePath(path);
-    return normalized.startsWith(`${folder}/`) && normalized.endsWith(".md");
+    return (
+      dailyDateKeyFromPath(path, {
+        folder: this.config.dailyFolder,
+        format: this.config.dailyFormat ?? "YYYY-MM-DD",
+      }) !== null
+    );
   }
 }

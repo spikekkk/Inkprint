@@ -1,6 +1,7 @@
 import { normalizePath, type TFile, type Vault } from "obsidian";
 import { t } from "../i18n";
 import type { DailyIndex } from "./DailyIndex";
+import { dailyNotePathForDate } from "./DailyNoteSettings";
 
 export interface DailyCheckbox {
   lineIndex: number;
@@ -20,7 +21,9 @@ export class CheckboxService {
     private readonly config: {
       dailyFolder: string;
       dailyHeading: string;
+      dailyFormat?: string;
       index?: DailyIndex;
+      createDailyFile?: (dateKey: string) => Promise<TFile>;
     },
   ) {}
 
@@ -100,6 +103,9 @@ export class CheckboxService {
   private async ensureFile(dateKey: string): Promise<TFile> {
     const existing = this.getFile(dateKey);
     if (existing) return existing;
+    if (this.config.createDailyFile) {
+      return this.config.createDailyFile(dateKey);
+    }
     const path = this.pathFor(dateKey);
     const slash = path.lastIndexOf("/");
     if (slash >= 0) await this.ensureFolder(path.slice(0, slash));
@@ -107,7 +113,10 @@ export class CheckboxService {
   }
 
   private pathFor(dateKey: string): string {
-    return normalizePath(`${this.config.dailyFolder}/${dateKey}.md`);
+    return dailyNotePathForDate(dateKey, {
+      folder: this.config.dailyFolder,
+      format: this.config.dailyFormat ?? "YYYY-MM-DD",
+    });
   }
 
   private async ensureFolder(path: string): Promise<void> {

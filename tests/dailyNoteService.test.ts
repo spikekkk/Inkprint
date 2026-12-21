@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import type { Vault } from "obsidian";
+import type { App, TFile, Vault } from "obsidian";
 import { DailyNoteService } from "../src/services/DailyNoteService";
+import {
+  dailyDateKeyFromPath,
+  dailyNotePathForDate,
+  resolveDailyNoteSettings,
+} from "../src/services/DailyNoteSettings";
 import { serializeDailyEntry } from "../src/domain/dailyEntry";
 
 describe("DailyNoteService", () => {
@@ -88,5 +93,231 @@ describe("DailyNoteService", () => {
         tags: ["新标签"],
       }),
     );
+  });
+
+  it("reuses Obsidian Daily Notes settings, paths, and existing files", async () => {
+    const existingFile = {
+      path: "Goals/2026-11-21.md",
+    } as TFile;
+    const append = vi.fn(async () => undefined);
+    const create = vi.fn();
+    const createDailyNote = vi.fn();
+    const getDailyNote = vi.fn(() => existingFile);
+    const vault = {
+      getFileByPath: vi.fn(() => null),
+      getAbstractFileByPath: vi.fn(() => null),
+      append,
+      create,
+      configDir: ".obsidian",
+    } as unknown as Vault;
+    const app = {
+      internalPlugins: {
+        getPluginById: vi.fn(() => ({
+          enabled: true,
+          instance: {
+            options: {
+              folder: "Goals",
+              template: "Goals/目标树.md",
+            },
+            getDailyNote,
+            getAllDailyNotes: () => ({
+              "Goals/2026-11-21.md": existingFile,
+            }),
+            createDailyNote,
+          },
+        })),
+      },
+    } as unknown as App;
+
+    const settings = await resolveDailyNoteSettings(
+      app,
+      vault,
+      {
+        dailyFolder: "Daily",
+        dailyTemplate: "Template/Daily.md",
+      },
+    );
+    const service = new DailyNoteService(
+      vault,
+      {
+        dailyFolder: settings.folder,
+        dailyHeading: "## 记录",
+        dailyFormat: settings.format,
+        dailyTemplate: settings.template,
+      },
+      app,
+    );
+
+    await service.append("2026-11-21", {
+      entryId: "entry-20261121-101500-a1b2",
+      createdAt: "2026-11-21T10:15:00+08:00",
+      body: "沿用原生日记。",
+      tags: [],
+    });
+
+    expect(settings).toEqual(
+      expect.objectContaining({
+        folder: "Goals",
+        format: "YYYY-MM-DD",
+        template: "Goals/目标树.md",
+        source: "obsidian",
+      }),
+    );
+    expect(getDailyNote).toHaveBeenCalled();
+    expect(createDailyNote).not.toHaveBeenCalled();
+    expect(create).not.toHaveBeenCalled();
+    expect(append).toHaveBeenCalledWith(
+      existingFile,
+      expect.stringContaining("沿用原生日记"),
+    );
+  });
+
+  it("delegates missing Daily notes to Obsidian's native getDailyNote pipeline", async () => {
+    const createdFile = {
+      path: "Goals/2026-11-22.md",
+    } as TFile;
+    const append = vi.fn(async () => undefined);
+    const getDailyNote = vi.fn(async () => createdFile);
+    const vault = {
+      getFileByPath: vi.fn(() => null),
+      append,
+      create: vi.fn(),
+    } as unknown as Vault;
+    const app = {
+      internalPlugins: {
+        getPluginById: vi.fn(() => ({
+          enabled: true,
+          instance: {
+            options: {
+              folder: "Goals",
+              template: "Goals/目标树.md",
+            },
+            getDailyNote,
+          },
+        })),
+      },
+    } as unknown as App;
+    const service = new DailyNoteService(
+      vault,
+      {
+        dailyFolder: "Goals",
+        dailyHeading: "## 记录",
+        dailyFormat: "YYYY-MM-DD",
+        dailyTemplate: "Goals/目标树.md",
+      },
+      app,
+    );
+
+    await service.append("2026-11-22", {
+      entryId: "entry-20261122-101500-a1b2",
+      createdAt: "2026-11-22T10:15:00+08:00",
+      body: "由原生模板创建的日记。",
+      tags: [],
+    });
+
+    expect(getDailyNote).toHaveBeenCalledTimes(1);
+    expect(append).toHaveBeenCalledWith(
+      createdFile,
+      expect.stringContaining("由原生模板创建的日记"),
+    );
+  });
+
+  it("resolves custom Daily Notes formats and template content", async () => {
+    const template = { path: "Goals/目标树.md" } as TFile;
+    const createdFile = { path: "Goals/2026/11/2026-11-22.md" } as TFile;
+    const create = vi.fn(async () => createdFile);
+    const append = vi.fn(async () => undefined);
+    const vault = {
+      getFileByPath: vi.fn((path: string) =>
+        path === template.path ? template : null,
+      ),
+      getAbstractFileByPath: vi.fn(() => ({ children: [] })),
+      cachedRead: vi.fn(async () => "# {{title}}\n\n{{date}}"),
+      create,
+      append,
+    } as unknown as Vault;
+    const format = "YYYY/MM/YYYY-MM-DD";
+    const settings = { folder: "Goals", format };
+
+    expect(dailyNotePathForDate("2026-11-22", settings)).toBe(
+      "Goals/2026/11/2026-11-22.md",
+    );
+    expect(
+      dailyDateKeyFromPath("Goals/2026/11/2026-11-22.md", settings),
+    ).toBe("2026-11-22");
+
+    const service = new DailyNoteService(vault, {
+      dailyFolder: "Goals",
+      dailyHeading: "## 记录",
+      dailyFormat: format,
+      dailyTemplate: template.path,
+    });
+    await service.append("2026-11-22", {
+      entryId: "entry-20261122-101500-a1b2",
+      createdAt: "2026-11-22T10:15:00+08:00",
+      body: "模板路径。",
+      tags: [],
+    });
+
+    expect(create).toHaveBeenCalledWith(
+      "Goals/2026/11/2026-11-22.md",
+      "# 2026-11-22\n\n2026-11-22",
+    );
+  });
+
+  it("falls back to Obsidian's daily-notes.json when internals are unavailable", async () => {
+    const adapterRead = vi.fn(async () =>
+      JSON.stringify({
+        folder: "Goals",
+        template: "Goals/目标树.md",
+      }),
+    );
+    const vault = {
+      configDir: ".obsidian",
+      adapter: { read: adapterRead },
+    } as unknown as Vault;
+
+    const settings = await resolveDailyNoteSettings(
+      undefined,
+      vault,
+      {
+        dailyFolder: "Daily",
+        dailyTemplate: "Template/Daily.md",
+      },
+    );
+
+    expect(adapterRead).toHaveBeenCalledWith(".obsidian/daily-notes.json");
+    expect(settings).toEqual({
+      folder: "Goals",
+      format: "YYYY-MM-DD",
+      template: "Goals/目标树.md",
+      source: "obsidian",
+    });
+  });
+
+  it("treats an enabled Daily Notes plugin with default options as native", async () => {
+    const app = {
+      internalPlugins: {
+        getPluginById: vi.fn(() => ({
+          enabled: true,
+          instance: {
+            options: {},
+          },
+        })),
+      },
+    } as unknown as App;
+    const vault = {} as Vault;
+
+    await expect(
+      resolveDailyNoteSettings(app, vault, {
+        dailyFolder: "Daily",
+        dailyTemplate: "Template/Daily.md",
+      }),
+    ).resolves.toEqual({
+      folder: "",
+      format: "YYYY-MM-DD",
+      template: "",
+      source: "obsidian",
+    });
   });
 });

@@ -1,3 +1,5 @@
+import actualMoment from "moment";
+
 export function normalizePath(path: string): string {
   return path
     .replace(/\\/g, "/")
@@ -13,6 +15,8 @@ export const Platform = {
   isMobile: false,
   isDesktop: true,
 };
+
+export const moment = actualMoment;
 
 export class TFile {
   path = "";

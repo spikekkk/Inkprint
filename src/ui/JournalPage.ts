@@ -480,7 +480,7 @@ export class JournalPage {
           this.shell.options.app,
           body,
           bodyEl,
-          normalizePath(`${this.settings.dailyFolder}/${this.selectedDateKey}.md`),
+          this.shell.options.services.daily.pathForDate(this.selectedDateKey),
           component,
         ).catch(() => {
           bodyEl.empty();
@@ -515,8 +515,11 @@ export class JournalPage {
       shareButton.addEventListener("click", () => void this.shareEntry(entry));
 
       if (entry.source !== "legacy") {
+        const dailyPath = this.shell.options.services.daily.pathForDate(
+          this.selectedDateKey,
+        );
         const target = {
-          path: normalizePath(`${this.settings.dailyFolder}/${this.selectedDateKey}`),
+          path: dailyPath.replace(/\.md$/i, ""),
           blockId: entry.blockId,
         };
         const incoming = this.shell.options.services.relations.getReferrers(target);
@@ -659,7 +662,6 @@ export class JournalPage {
 
   private async collectRelationCandidates(): Promise<RelationCandidate[]> {
     const vault = this.shell.options.vault;
-    const dailyFolder = normalizePath(this.settings.dailyFolder);
     const longformFolder = normalizePath(this.settings.longformFolder);
     const candidates: RelationCandidate[] = [];
     const snapshot = await this.shell.options.services.dailyIndex.snapshot();
@@ -688,7 +690,7 @@ export class JournalPage {
         (file) =>
           file.extension === "md" &&
           file.path.startsWith(`${longformFolder}/`) &&
-          !file.path.startsWith(`${dailyFolder}/`),
+          !this.shell.options.services.daily.isDailyPath(file.path),
       );
     for (const file of longformFiles) {
       const markdown = await vault.cachedRead(file);
@@ -794,9 +796,8 @@ export class JournalPage {
 
   private async insertAttachment(file: File): Promise<string> {
     const vault = this.shell.options.vault;
-    const sourcePath = normalizePath(
-      `${this.settings.dailyFolder}/${this.selectedDateKey}.md`,
-    );
+    const sourcePath =
+      this.shell.options.services.daily.pathForDate(this.selectedDateKey);
     const path = await this.shell.options.app.fileManager.getAvailablePathForAttachment(
       file.name,
       sourcePath,

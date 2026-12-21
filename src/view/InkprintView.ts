@@ -5,6 +5,7 @@ import type { SettingsStore } from "../services/SettingsStore";
 import { CheckboxService } from "../services/CheckboxService";
 import { DailyIndex } from "../services/DailyIndex";
 import { DailyNoteService } from "../services/DailyNoteService";
+import { resolveDailyNoteSettings } from "../services/DailyNoteSettings";
 import { LongformService } from "../services/LongformService";
 import { RelationIndex } from "../services/RelationIndex";
 import { StatsService } from "../services/StatsService";
@@ -63,14 +64,34 @@ export class InkprintView extends ItemView {
     this.dailyIndex?.dispose();
     this.dailyIndex = null;
     this.contentEl.empty();
-    const settings = await this.settingsStore.load();
+    const storedSettings = await this.settingsStore.load();
+    const dailyNotes = await resolveDailyNoteSettings(
+      this.app,
+      this.app.vault,
+      storedSettings,
+    );
+    const settings = {
+      ...storedSettings,
+      dailyFolder: dailyNotes.folder,
+      dailyTemplate: dailyNotes.template,
+    };
     setLanguage(settings.language);
     const dailyIndex = new DailyIndex(this.app.vault, {
-      dailyFolder: settings.dailyFolder,
+      dailyFolder: dailyNotes.folder,
+      dailyFormat: dailyNotes.format,
       recognizeLegacyEntries: settings.recognizeLegacyEntries,
     });
     this.dailyIndex = dailyIndex;
-    const daily = new DailyNoteService(this.app.vault, settings);
+    const daily = new DailyNoteService(
+      this.app.vault,
+      {
+        ...settings,
+        dailyFolder: dailyNotes.folder,
+        dailyFormat: dailyNotes.format,
+        dailyTemplate: dailyNotes.template,
+      },
+      this.app,
+    );
     this.shell = new AppShell({
       app: this.app,
       vault: this.app.vault,
@@ -81,18 +102,20 @@ export class InkprintView extends ItemView {
         dailyIndex,
         daily,
         checkboxes: new CheckboxService(this.app.vault, {
-          dailyFolder: settings.dailyFolder,
+          dailyFolder: dailyNotes.folder,
+          dailyFormat: dailyNotes.format,
           dailyHeading: settings.dailyHeading,
           index: dailyIndex,
+          createDailyFile: (dateKey) => daily.getOrCreateFile(dateKey),
         }),
         stats: new StatsService(this.app.vault, {
-          dailyFolder: settings.dailyFolder,
+          dailyFolder: dailyNotes.folder,
           recognizeLegacyEntries: settings.recognizeLegacyEntries,
           index: dailyIndex,
         }),
         relations: new RelationIndex([], dailyIndex),
         futureTasks: new FutureTaskService(this.app.vault, {
-          dailyFolder: settings.dailyFolder,
+          dailyFolder: dailyNotes.folder,
           recognizeLegacyEntries: settings.recognizeLegacyEntries,
           index: dailyIndex,
         }),

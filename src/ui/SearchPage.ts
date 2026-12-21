@@ -80,7 +80,6 @@ export class SearchPage {
   private async collectSources(): Promise<SearchSource[]> {
     const vault = this.shell.options.vault;
     const settings = this.shell.options.settings;
-    const dailyFolder = normalizePath(settings.dailyFolder);
     const longformFolder = normalizePath(settings.longformFolder);
     const results: SearchSource[] = [];
     const snapshot = await this.shell.options.services.dailyIndex.snapshot();
@@ -103,7 +102,7 @@ export class SearchPage {
         (file) =>
           file.extension === "md" &&
           file.path.startsWith(`${longformFolder}/`) &&
-          !file.path.startsWith(`${dailyFolder}/`),
+          !this.shell.options.services.daily.isDailyPath(file.path),
       );
     for (const file of longformFiles) {
       const markdown = await vault.cachedRead(file);

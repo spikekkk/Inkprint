@@ -9,6 +9,7 @@ Inkprint is a mobile-first daily journal plugin for Obsidian. It brings quick ca
 ## Features
 
 - Write daily entries directly beneath the calendar date.
+- Reuse Obsidian's Daily Notes core plugin path, date format, existing files, and template when available; Inkprint's folder and template settings act as fallbacks.
 - Edit a saved entry in place without changing its timestamp or block ID.
 - Press `Enter` to save and `Shift+Enter` for a new line, with IME composition handled safely.
 - Turn any entry into a collectible PNG share card saved to `Attachments/`. Cards support playful, soft-line, and clean styles, an optional ink-drop character, customizable footer text, and a locally generated QR code.
@@ -28,7 +29,7 @@ Inkprint is a mobile-first daily journal plugin for Obsidian. It brings quick ca
 
 ## Where your data lives
 
-The default paths can be changed in the plugin settings:
+When Obsidian's Daily Notes core plugin is enabled, Inkprint follows its configured folder, date format, and template. The fallback settings are:
 
 | Content | Default path |
 | --- | --- |
@@ -92,6 +93,7 @@ Inkprint 是一个移动端优先的 Obsidian 日记插件。它把随手记录�
 ### 当前能力
 
 - 从日期下方直接写 Daily 记录。
+- 优先沿用 Obsidian 日记核心插件的路径、日期格式、已有文件与模板；Inkprint 的目录和模板设置只作为后备。
 - 已发送的 Inkprint 记录可回到输入框原位编辑，保持时间与块 ID 不变。
 - `Enter` 保存记录，`Shift+Enter` 插入换行，并兼容中文输入法组合状态。
 - 将任意记录生成带小墨滴角色、手绘线条和品牌宣言的收藏式 PNG 分享卡，保存到 `Attachments/`。
@@ -113,7 +115,7 @@ Inkprint 是一个移动端优先的 Obsidian 日记插件。它把随手记录�
 
 ### 数据位置
 
-默认路径可在插件设置中修改：
+启用 Obsidian 日记核心插件时，Inkprint 会直接沿用其中的目录、日期格式和模板；以下路径仅作为后备：
 
 | 内容 | 默认路径 |
 | --- | --- |
