@@ -463,14 +463,13 @@ export class JournalPage {
           }),
         });
       }
-      meta.createSpan({
-        text:
-          entry.source === "legacy"
-            ? t("journal.legacyMeta")
-            : entry.kind === "longform-ref"
-              ? t("journal.longformMeta")
-              : t("journal.oneRecord"),
-      });
+      const metaLabel =
+        entry.source === "legacy"
+          ? t("journal.legacyMeta")
+          : entry.kind === "longform-ref"
+            ? t("journal.longformMeta")
+            : this.settings.entryMetaLabel;
+      if (metaLabel) meta.createSpan({ text: metaLabel });
       const body = stripEntryTags(entry.body, entry.tags);
       if (body) {
         const bodyEl = item.createDiv({ cls: "zss-entry-body markdown-rendered" });

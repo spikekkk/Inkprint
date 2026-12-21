@@ -311,6 +311,8 @@ export const zh: Record<keyof typeof en, string> = {
   "settings.appearance": "外观",
   "settings.reduceTransparency": "减少透明效果",
   "settings.reduceTransparencyDesc": "移动端导航、抽屉和关联详情使用实色背景。",
+  "settings.entryMetaLabel": "记录卡右上角标签",
+  "settings.entryMetaLabelDesc": "显示在普通记录卡片右上角；留空则不显示。旧日记和长文仍保留来源标记，最多 24 字。",
   "settings.advanced": "高级",
   "settings.reloadView": "重新载入视图",
   "settings.reloadViewDesc": "设置修改后可让已打开的 Inkprint 视图重新读取配置。",

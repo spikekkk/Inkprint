@@ -177,6 +177,11 @@ export class InkprintSettingTab extends PluginSettingTab {
               key: "reduceTransparency",
             },
           },
+          this.text(
+            "entryMetaLabel",
+            t("settings.entryMetaLabel"),
+            t("settings.entryMetaLabelDesc"),
+          ),
         ],
       },
       {

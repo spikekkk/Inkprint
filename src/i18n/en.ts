@@ -309,6 +309,8 @@ export const en = {
   "settings.appearance": "Appearance",
   "settings.reduceTransparency": "Reduce transparency",
   "settings.reduceTransparencyDesc": "Use solid backgrounds for mobile navigation, drawers, and relation details.",
+  "settings.entryMetaLabel": "Entry card label",
+  "settings.entryMetaLabelDesc": "Shown at the top-right of regular entry cards; leave empty to hide it. Legacy and longform entries keep their source labels. Up to 24 characters.",
   "settings.advanced": "Advanced",
   "settings.reloadView": "Reload view",
   "settings.reloadViewDesc": "Reload open Inkprint views after changing settings.",

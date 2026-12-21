@@ -13,6 +13,7 @@ export interface InkprintSettings {
   weekStartsOn: "monday" | "sunday";
   keepFocusAfterSave: boolean;
   reduceTransparency: boolean;
+  entryMetaLabel: string;
   recognizeLegacyEntries: boolean;
   composerTags: string[];
   shareFooterText: string;
@@ -47,6 +48,7 @@ export const DEFAULT_SETTINGS: InkprintSettings = {
   weekStartsOn: "monday",
   keepFocusAfterSave: true,
   reduceTransparency: false,
+  entryMetaLabel: "",
   recognizeLegacyEntries: true,
   composerTags: defaultComposerTags(),
   shareFooterText: "",
@@ -93,6 +95,10 @@ export function normalizeSettings(value: unknown): InkprintSettings {
       typeof source.reduceTransparency === "boolean"
         ? source.reduceTransparency
         : DEFAULT_SETTINGS.reduceTransparency,
+    entryMetaLabel:
+      typeof source.entryMetaLabel === "string"
+        ? source.entryMetaLabel.trim().slice(0, 24)
+        : "",
     recognizeLegacyEntries:
       typeof source.recognizeLegacyEntries === "boolean"
         ? source.recognizeLegacyEntries

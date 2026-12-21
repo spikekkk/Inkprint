@@ -16,6 +16,7 @@ describe("settings", () => {
       weekStartsOn: "monday",
       keepFocusAfterSave: true,
       recognizeLegacyEntries: true,
+      entryMetaLabel: "",
       composerTags: ["此刻的心情", "对明天说句话", "最想记录的瞬间"],
     });
   });
@@ -55,5 +56,15 @@ describe("settings", () => {
     expect(normalizeSettings({ shareCardStyle: "invalid" }).shareCardStyle).toBe(
       "playful",
     );
+  });
+
+  it("allows customizing or hiding the regular entry card label", () => {
+    expect(normalizeSettings({ entryMetaLabel: "  我的随笔  " }).entryMetaLabel).toBe(
+      "我的随笔",
+    );
+    expect(
+      normalizeSettings({ entryMetaLabel: "123456789012345678901234567890" })
+        .entryMetaLabel,
+    ).toBe("123456789012345678901234");
   });
 });
