@@ -14,6 +14,9 @@ export interface ComposerOptions {
   resolveImage?: (path: string) => string | null;
 }
 
+const MOBILE_COMPOSER_CLOSE_MS = 460;
+const MOBILE_COMPOSER_ORIGIN_RADIUS = 27;
+
 export class Composer {
   readonly el: HTMLElement;
   private readonly editor: ComposerEditor;
@@ -396,6 +399,10 @@ export class Composer {
     const backdrop = layer.createDiv({ cls: "zss-mobile-composer-backdrop" });
     backdrop.addEventListener("click", () => this.closeMobileSheet());
     const stage = layer.createDiv({ cls: "zss-mobile-composer-stage" });
+    stage.createDiv({
+      cls: "zss-mobile-composer-origin",
+      attr: { "aria-hidden": "true" },
+    });
     const panel = stage.createDiv({
       cls: "zss-mobile-composer-panel",
       attr: {
@@ -403,6 +410,10 @@ export class Composer {
         "aria-modal": "true",
         "aria-label": t("composer.sheetTitle"),
       },
+    });
+    panel.createDiv({
+      cls: "zss-mobile-composer-surface",
+      attr: { "aria-hidden": "true" },
     });
     const head = panel.createDiv({ cls: "zss-mobile-composer-head" });
     head.createSpan({ cls: "zss-mobile-composer-grabber" });
@@ -438,17 +449,21 @@ export class Composer {
       window.clearTimeout(this.mobileCloseTimer);
       this.mobileCloseTimer = null;
     }
+    this.captureMobileComposerOrigin(layer);
     this.mobileBaselineHeight = window.innerHeight;
     this.mobileBaselineWidth = window.innerWidth;
     this.mobileKeyboardHeight = 0;
     this.mobileKeyboardEpoch = window.performance.now();
     layer.hidden = false;
+    layer.classList.remove("is-closing");
     layer.classList.remove("is-keyboard-open");
     layer.setAttribute("aria-hidden", "false");
     this.mobileAppRoot?.classList.add("has-open-mobile-composer");
     document.body.classList.add("inkprint-mobile-composer-open");
     this.attachMobileViewport();
     this.syncMobileViewport();
+    // Commit the collapsed-from-origin style before transitioning to the full sheet.
+    void layer.offsetWidth;
     window.requestAnimationFrame(() => {
       if (layer.hidden) return;
       layer.classList.add("is-open");
@@ -463,6 +478,7 @@ export class Composer {
     if (!layer || layer.hidden) return;
     this.setMobileTagsOpen(false);
     layer.classList.remove("is-open");
+    layer.classList.add("is-closing");
     layer.classList.remove("is-keyboard-open");
     layer.setAttribute("aria-hidden", "true");
     this.mobileAppRoot?.classList.remove("has-open-mobile-composer");
@@ -474,10 +490,18 @@ export class Composer {
     if (this.mobileCloseTimer !== null) window.clearTimeout(this.mobileCloseTimer);
     const finish = (): void => {
       this.mobileCloseTimer = null;
-      if (!layer.classList.contains("is-open")) layer.hidden = true;
+      if (!layer.classList.contains("is-open")) {
+        layer.classList.remove("is-closing");
+        layer.hidden = true;
+      }
     };
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) finish();
-    else this.mobileCloseTimer = window.setTimeout(finish, 240);
+    if (this.prefersReducedMotion()) finish();
+    else {
+      this.mobileCloseTimer = window.setTimeout(
+        finish,
+        MOBILE_COMPOSER_CLOSE_MS,
+      );
+    }
   }
 
   private readonly handleMobileKeydown = (event: KeyboardEvent): void => {
@@ -544,6 +568,44 @@ export class Composer {
     layer.classList.toggle("is-keyboard-open", keyboardOpen);
   }
 
+  private captureMobileComposerOrigin(layer: HTMLElement): void {
+    const button = document.querySelector<HTMLElement>(".zss-mobile-create");
+    const rect = button?.getBoundingClientRect();
+    const viewport = window.visualViewport;
+    const viewportWidth = Math.max(
+      1,
+      Math.round(viewport?.width ?? window.innerWidth),
+    );
+    const viewportHeight = Math.max(
+      MOBILE_COMPOSER_ORIGIN_RADIUS * 2,
+      Math.round(viewport?.height ?? window.innerHeight),
+    );
+    const viewportBottom =
+      (viewport?.offsetTop ?? 0) + viewportHeight;
+    let originX = viewportWidth - 12 - MOBILE_COMPOSER_ORIGIN_RADIUS;
+    let originBottom = 68 + MOBILE_COMPOSER_ORIGIN_RADIUS;
+    if (rect && rect.width > 0 && rect.height > 0) {
+      originX = rect.left + rect.width / 2;
+      originBottom = viewportBottom - (rect.top + rect.height / 2);
+    }
+    originX = Math.min(
+      viewportWidth - MOBILE_COMPOSER_ORIGIN_RADIUS,
+      Math.max(MOBILE_COMPOSER_ORIGIN_RADIUS, originX),
+    );
+    originBottom = Math.min(
+      viewportHeight - MOBILE_COMPOSER_ORIGIN_RADIUS,
+      Math.max(MOBILE_COMPOSER_ORIGIN_RADIUS, originBottom),
+    );
+    layer.style.setProperty(
+      "--zss-mobile-composer-origin-x",
+      `${Math.round(originX)}px`,
+    );
+    layer.style.setProperty(
+      "--zss-mobile-composer-origin-bottom",
+      `${Math.round(originBottom)}px`,
+    );
+  }
+
   private readonly handleCapacitorKeyboardShow = (event: Event): void => {
     if (event.timeStamp > 0 && event.timeStamp < this.mobileKeyboardEpoch) return;
     const keyboardEvent = event as Event & {
@@ -575,5 +637,12 @@ export class Composer {
 
   private defaultSaveLabel(): string {
     return Platform.isMobile ? t("composer.send") : t("composer.saveToday");
+  }
+
+  private prefersReducedMotion(): boolean {
+    return (
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
   }
 }

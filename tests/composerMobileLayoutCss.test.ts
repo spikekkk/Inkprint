@@ -20,11 +20,31 @@ describe("composer mobile toolbar layout", () => {
     );
   });
 
-  it("keeps the mobile composer in a stable bottom sheet", () => {
+  it("expands the mobile composer from the create action in stages", () => {
     const layer =
       styles.match(/\.zss-mobile-composer-layer\s*\{([^}]*)\}/s)?.[1] ?? "";
     const panel =
       styles.match(/\.zss-mobile-composer-panel\s*\{([^}]*)\}/s)?.[1] ?? "";
+    const surface =
+      styles.match(
+        /\.zss-mobile-composer-surface\s*\{([^}]*)\}/s,
+      )?.[1] ?? "";
+    const openSurface =
+      styles.match(
+        /\.zss-mobile-composer-layer\.is-open \.zss-mobile-composer-surface\s*\{([^}]*)\}/s,
+      )?.[1] ?? "";
+    const editor =
+      styles.match(
+        /\.zss-mobile-composer-panel \.zss-composer-editor-host\s*\{([^}]*)\}/s,
+      )?.[1] ?? "";
+    const bar =
+      styles.match(
+        /\.zss-mobile-composer-panel \.zss-composer-bar\s*\{([^}]*)\}/s,
+      )?.[1] ?? "";
+    const openBar =
+      styles.match(
+        /\.zss-mobile-composer-layer\.is-open\s+\.zss-mobile-composer-panel\s+\.zss-composer-bar\s*\{([^}]*)\}/s,
+      )?.[1] ?? "";
     const tools =
       styles.match(
         /\.zss-mobile-composer-panel \.zss-composer \.zss-composer-tools\s*\{([^}]*)\}/s,
@@ -40,8 +60,25 @@ describe("composer mobile toolbar layout", () => {
 
     expect(layer).toContain("position: fixed;");
     expect(layer).toContain("--zss-mobile-viewport-height");
-    expect(panel).toContain("border-radius: 24px 24px 0 0;");
-    expect(panel).toContain("transform: translate3d(0, 100%, 0);");
+    expect(layer).toContain("--zss-mobile-composer-origin-x");
+    expect(layer).toContain("--zss-mobile-composer-origin-bottom");
+    expect(surface).toContain("border-radius: 24px 24px 0 0;");
+    expect(surface).toContain("clip-path: inset(");
+    expect(surface).toMatch(/transition:\s*clip-path/);
+    expect(panel).not.toContain("transform: translate3d(0, 100%, 0);");
+    expect(openSurface).toContain(
+      "clip-path: inset(-64px -48px -56px -48px round 24px 24px 0 0);",
+    );
+    expect(styles).toMatch(
+      /\.zss-mobile-composer-layer\.is-open \.zss-mobile-composer-origin\s*\{[^}]*animation:\s*zss-mobile-composer-origin-spread/s,
+    );
+    expect(styles).toContain("@keyframes zss-mobile-composer-origin-spread");
+    expect(editor).toContain("min-height: 58px;");
+    expect(styles).toMatch(
+      /\.zss-mobile-composer-layer\.is-open[\s\S]*?\.zss-composer-editor-host\s*\{[^}]*min-height:\s*100px;/,
+    );
+    expect(bar).toContain("max-height: 0;");
+    expect(openBar).toContain("max-height: 48px;");
     expect(tools).toContain("max-height: none;");
     expect(tools).toContain("visibility: visible;");
     expect(tagRow).toContain("display: none;");
@@ -56,9 +93,7 @@ describe("composer mobile toolbar layout", () => {
     expect(styles).toMatch(
       /\.zss-mobile-composer-panel \.zss-send-button::before\s*\{[^}]*width:\s*58px;[^}]*height:\s*36px;[^}]*border-radius:\s*18px;/s,
     );
-    expect(styles).toMatch(
-      /\.zss-mobile-composer-panel \.zss-composer-editor-host\s*\{[^}]*min-height:\s*100px;[^}]*border-radius:\s*16px;/s,
-    );
+    expect(editor).toContain("border-radius: 16px;");
   });
 
   it("aligns the mobile drawer below Obsidian's native header", () => {
