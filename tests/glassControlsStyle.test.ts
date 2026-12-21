@@ -39,12 +39,14 @@ describe("Craft content and Liquid Glass control layers", () => {
     );
   });
 
-  it("renders journal entries as a colorful paper stream instead of a timeline", () => {
+  it("renders journal entries as neutral paper cards instead of a rainbow stream", () => {
     const entry = styles.match(/\.zss-entry\s*\{([^}]*)\}/s)?.[1] ?? "";
     expect(entry).toContain("border-radius: 18px;");
-    expect(entry).toContain("--zss-entry-color: var(--interactive-accent);");
+    expect(entry).toContain("background: var(--background-primary-alt);");
     expect(entry).not.toContain("backdrop-filter");
-    expect(styles).toMatch(/\.zss-entry:nth-child\(6n \+ 3\)\s*\{[^}]*--color-blue/s);
+    expect(styles).not.toContain("--zss-entry-color");
+    expect(styles).not.toMatch(/\.zss-entry:nth-child\(/);
+    expect(styles).not.toMatch(/button\.zss-composer-tag:nth-child\(/);
     expect(styles).toMatch(/\.zss-entry::before\s*\{[^}]*display:\s*none;/s);
     expect(styles).toMatch(/\.zss-entry::after\s*\{[^}]*display:\s*none;/s);
   });

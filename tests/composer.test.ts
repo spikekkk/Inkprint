@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { EditorView } from "@codemirror/view";
+import { Platform } from "obsidian";
 import { Composer } from "../src/ui/Composer";
 
 describe("Composer", () => {
@@ -143,5 +144,60 @@ describe("Composer", () => {
     await vi.waitFor(() =>
       expect(onUpdate).toHaveBeenCalledWith("entry-old", "原来的记录"),
     );
+  });
+});
+
+describe("Composer mobile sheet", () => {
+  afterEach(() => {
+    (Platform as { isMobile: boolean }).isMobile = false;
+  });
+
+  it("moves writing into a bottom sheet and reveals tags only on request", async () => {
+    (Platform as { isMobile: boolean }).isMobile = true;
+    const view = document.createElement("div");
+    view.className = "inkprint-view";
+    const app = document.createElement("div");
+    app.className = "zss-app";
+    view.append(app);
+    document.body.append(view);
+    const host = document.createElement("div");
+    app.append(host);
+    const composer = new Composer(host, {
+      tags: ["此刻的心情", "对明天说句话"],
+      onSave: vi.fn(async () => undefined),
+      onUpdate: vi.fn(async () => undefined),
+      onOpenRelations: vi.fn(),
+      onOpenFutureTask: vi.fn(),
+      onCreateLongform: vi.fn(),
+      onInsertAttachment: vi.fn(),
+    });
+
+    const layer = view.querySelector<HTMLElement>(".zss-mobile-composer-layer");
+    expect(layer).not.toBeNull();
+    expect(layer?.hidden).toBe(true);
+    expect(host.querySelector(".zss-composer")).toBeNull();
+    expect(layer?.querySelector(".zss-mobile-composer-panel .zss-composer")).not.toBeNull();
+
+    composer.focus();
+    expect(layer?.hidden).toBe(false);
+    expect(app.classList.contains("has-open-mobile-composer")).toBe(true);
+    await vi.waitFor(() => expect(layer?.classList.contains("is-open")).toBe(true));
+
+    const tagTool = layer?.querySelector<HTMLButtonElement>('[aria-label="标签"]');
+    expect(tagTool?.getAttribute("aria-expanded")).toBe("false");
+    tagTool?.click();
+    expect(composer.el.classList.contains("is-mobile-tags-open")).toBe(true);
+    expect(tagTool?.getAttribute("aria-expanded")).toBe("true");
+
+    layer?.querySelector<HTMLButtonElement>(".zss-composer-tag")?.click();
+    expect(composer.el.classList.contains("is-mobile-tags-open")).toBe(false);
+    const editor = EditorView.findFromDOM(
+      layer!.querySelector<HTMLElement>(".cm-editor")!,
+    );
+    expect(editor?.state.doc.toString()).toContain("#此刻的心情");
+
+    composer.destroy();
+    expect(view.querySelector(".zss-mobile-composer-layer")).toBeNull();
+    view.remove();
   });
 });

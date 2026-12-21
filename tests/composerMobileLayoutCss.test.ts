@@ -19,4 +19,45 @@ describe("composer mobile toolbar layout", () => {
       /\.zss-composer-tools\s*\{[^}]*flex:\s*1 1 auto;/s,
     );
   });
+
+  it("keeps the mobile composer in a stable bottom sheet", () => {
+    const layer =
+      styles.match(/\.zss-mobile-composer-layer\s*\{([^}]*)\}/s)?.[1] ?? "";
+    const panel =
+      styles.match(/\.zss-mobile-composer-panel\s*\{([^}]*)\}/s)?.[1] ?? "";
+    const tools =
+      styles.match(
+        /\.zss-mobile-composer-panel \.zss-composer \.zss-composer-tools\s*\{([^}]*)\}/s,
+      )?.[1] ?? "";
+    const tagRow =
+      styles.match(
+        /\.zss-mobile-composer-panel \.zss-composer-tag-row\s*\{([^}]*)\}/s,
+      )?.[1] ?? "";
+    const openTagRow =
+      styles.match(
+        /\.zss-mobile-composer-panel \.zss-composer\.is-mobile-tags-open \.zss-composer-tag-row\s*\{([^}]*)\}/s,
+      )?.[1] ?? "";
+
+    expect(layer).toContain("position: fixed;");
+    expect(layer).toContain("--zss-mobile-viewport-height");
+    expect(panel).toContain("border-radius: 22px 22px 0 0;");
+    expect(panel).toContain("transform: translate3d(0, 100%, 0);");
+    expect(tools).toContain("max-height: none;");
+    expect(tools).toContain("visibility: visible;");
+    expect(tagRow).toContain("display: none;");
+    expect(openTagRow).toContain("display: flex;");
+    expect(openTagRow).toContain("max-height: 44px;");
+  });
+
+  it("aligns the mobile drawer below Obsidian's native header", () => {
+    expect(styles).not.toContain(".zss-mobile-header");
+    const drawer =
+      styles.match(/\.zss-mobile-drawer\s*\{([^}]*)\}/s)?.[1] ?? "";
+    expect(drawer).toContain("--zss-mobile-chrome-top");
+    expect(drawer).toContain("background: var(--background-secondary);");
+    expect(drawer).toContain("backdrop-filter: none;");
+    expect(styles).toMatch(
+      /@media \(max-width: 700px\)[\s\S]*?\.zss-page-heading h1\s*\{[^}]*display:\s*none;/,
+    );
+  });
 });

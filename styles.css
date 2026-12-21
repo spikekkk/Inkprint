@@ -404,7 +404,7 @@ button.zss-trash-button:focus-visible {
   color: var(--zss-muted);
 }
 
-.zss-trash-button span:first-child {
+.zss-trash-button > span:first-child {
   display: inline-flex;
   width: 18px;
   height: 18px;
@@ -1196,6 +1196,7 @@ button.zss-icon-button:hover {
 .zss-composer-editor-host .cm-content {
   min-height: 72px;
   padding: 0;
+  outline: none;
   caret-color: var(--zss-accent);
 }
 
@@ -1359,19 +1360,13 @@ button.zss-icon-button:hover {
 }
 
 button.zss-composer-tag {
-  --zss-tag-color: var(--interactive-accent);
   min-height: 32px;
   flex: 0 0 auto;
   padding: 5px 10px;
-  border: 1px solid
-    color-mix(in srgb, var(--zss-tag-color) 22%, transparent);
+  border: 1px solid color-mix(in srgb, var(--zss-border) 76%, transparent);
   border-radius: 999px;
-  background: color-mix(
-    in srgb,
-    var(--zss-tag-color) 12%,
-    var(--background-secondary)
-  );
-  color: var(--zss-text);
+  background: var(--background-secondary);
+  color: var(--zss-muted);
   cursor: pointer;
   font-size: 11.5px;
   font-weight: var(--font-medium);
@@ -1384,29 +1379,10 @@ button.zss-composer-tag {
   white-space: nowrap;
 }
 
-button.zss-composer-tag:nth-child(4n + 1) {
-  --zss-tag-color: var(--color-pink, var(--interactive-accent));
-}
-
-button.zss-composer-tag:nth-child(4n + 2) {
-  --zss-tag-color: var(--color-purple, var(--interactive-accent));
-}
-
-button.zss-composer-tag:nth-child(4n + 3) {
-  --zss-tag-color: var(--color-blue, var(--interactive-accent));
-}
-
-button.zss-composer-tag:nth-child(4n + 4) {
-  --zss-tag-color: var(--color-orange, var(--interactive-accent));
-}
-
 .zss-composer-tag:hover {
-  border-color: color-mix(in srgb, var(--zss-tag-color) 38%, transparent);
-  background: color-mix(
-    in srgb,
-    var(--zss-tag-color) 20%,
-    var(--background-secondary)
-  );
+  border-color: color-mix(in srgb, var(--zss-border) 96%, var(--text-normal));
+  background: var(--background-modifier-hover);
+  color: var(--zss-text);
 }
 
 .zss-composer-tag:active {
@@ -2587,65 +2563,26 @@ button.zss-tool-button {
 }
 
 .zss-entry {
-  --zss-entry-color: var(--interactive-accent);
   position: relative;
   display: grid;
   gap: 9px;
   padding: 16px 17px 13px;
-  border: 1px solid
-    color-mix(in srgb, var(--zss-entry-color) 18%, var(--zss-border));
+  border: 1px solid color-mix(in srgb, var(--zss-border) 74%, transparent);
   border-radius: 18px;
-  background:
-    linear-gradient(
-      152deg,
-      color-mix(in srgb, var(--zss-entry-color) 10%, var(--background-primary-alt)),
-      color-mix(in srgb, var(--zss-entry-color) 4%, var(--background-primary-alt))
-    );
+  background: var(--background-primary-alt);
   box-shadow:
-    inset 0 1px 0 color-mix(in srgb, white 12%, transparent),
-    0 6px 18px rgb(0 0 0 / 8%),
-    0 1px 3px rgb(0 0 0 / 5%);
+    inset 0 1px 0 color-mix(in srgb, white 9%, transparent),
+    0 1px 3px rgb(0 0 0 / 7%);
   transition:
-    transform 160ms ease,
     border-color 160ms ease,
     box-shadow 160ms ease;
 }
 
-.zss-entry:nth-child(6n + 1) {
-  --zss-entry-color: var(--color-pink, var(--interactive-accent));
-}
-
-.zss-entry:nth-child(6n + 2) {
-  --zss-entry-color: var(--color-purple, var(--interactive-accent));
-}
-
-.zss-entry:nth-child(6n + 3) {
-  --zss-entry-color: var(--color-blue, var(--interactive-accent));
-}
-
-.zss-entry:nth-child(6n + 4) {
-  --zss-entry-color: var(--color-green, var(--interactive-accent));
-}
-
-.zss-entry:nth-child(6n + 5) {
-  --zss-entry-color: var(--color-orange, var(--interactive-accent));
-}
-
-.zss-entry:nth-child(6n + 6) {
-  --zss-entry-color: var(--color-cyan, var(--interactive-accent));
-}
-
 .zss-entry:hover {
-  border-color: color-mix(
-    in srgb,
-    var(--zss-entry-color) 34%,
-    var(--zss-border)
-  );
-  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--zss-border) 92%, var(--text-normal));
   box-shadow:
-    inset 0 1px 0 color-mix(in srgb, white 16%, transparent),
-    0 10px 26px rgb(0 0 0 / 11%),
-    0 2px 5px rgb(0 0 0 / 6%);
+    inset 0 1px 0 color-mix(in srgb, white 12%, transparent),
+    0 4px 12px rgb(0 0 0 / 9%);
 }
 
 .zss-entry::before {
@@ -3583,7 +3520,6 @@ button.zss-search-result small {
   font-size: var(--font-ui-smaller);
 }
 
-.zss-mobile-header,
 .zss-mobile-drawer,
 .zss-mobile-dock {
   display: none;
@@ -4181,58 +4117,249 @@ button.zss-relation-picker-item:focus-visible {
 
 @media (max-width: 700px) {
   .zss-app {
-    grid-template-rows: 58px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
   }
 
-  .zss-mobile-header {
-    display: grid;
-    grid-template-columns: 44px minmax(0, 1fr) 44px;
+  .zss-app.has-open-mobile-composer .zss-page {
+    overflow: hidden;
+  }
+
+  .zss-mobile-composer-layer {
+    position: fixed;
+    top: var(--zss-mobile-viewport-top, 0px);
+    right: 0;
+    left: 0;
+    z-index: 70;
+    height: var(--zss-mobile-viewport-height, 100dvh);
+    display: block;
+    isolation: isolate;
+    pointer-events: none;
+  }
+
+  .zss-mobile-composer-layer[hidden] {
+    display: none;
+  }
+
+  .zss-mobile-composer-backdrop {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: rgb(0 0 0 / 34%);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 220ms ease;
+  }
+
+  .zss-mobile-composer-layer.is-open .zss-mobile-composer-backdrop {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .zss-mobile-composer-stage {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    align-items: flex-end;
+    pointer-events: none;
+  }
+
+  .zss-mobile-composer-panel {
+    width: 100%;
+    max-height: calc(100% - max(12px, env(safe-area-inset-top)));
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 22px 22px 0 0;
+    background: var(--background-primary);
+    box-shadow: 0 -12px 36px rgb(0 0 0 / 24%);
+    opacity: 0;
+    transform: translate3d(0, 100%, 0);
+    pointer-events: none;
+    transition:
+      transform 280ms cubic-bezier(0.22, 0.08, 0.16, 1),
+      opacity 180ms ease;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .zss-mobile-composer-layer.is-open .zss-mobile-composer-panel {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    pointer-events: auto;
+  }
+
+  .zss-mobile-composer-head {
+    position: relative;
+    min-height: 46px;
+    display: flex;
+    flex: 0 0 auto;
     align-items: center;
-    gap: 8px;
-    padding: max(7px, env(safe-area-inset-top)) 12px 7px;
-    border-bottom: 0;
-    background: transparent;
-    box-shadow: none;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
+    justify-content: center;
+    padding: 0 52px;
+    border-bottom: 1px solid color-mix(in srgb, var(--zss-border) 58%, transparent);
   }
 
-  .zss-mobile-header .zss-icon-button {
+  .zss-mobile-composer-title {
+    overflow: hidden;
+    color: var(--text-normal);
+    font-size: 13px;
+    font-weight: var(--font-semibold);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .zss-mobile-composer-grabber {
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    width: 34px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--text-faint);
+    opacity: 0.55;
+    transform: translateX(-50%);
+  }
+
+  .zss-mobile-composer-dismiss {
+    position: absolute;
+    top: 1px;
+    right: 5px;
     width: 44px;
     height: 44px;
+    display: grid;
+    place-items: center;
+    padding: 0;
     border: 0;
     border-radius: 50%;
     background: transparent;
+    color: var(--text-muted);
+    box-shadow: none;
+  }
+
+  .zss-mobile-composer-dismiss:active {
+    background: var(--background-modifier-hover);
+    color: var(--text-normal);
+  }
+
+  .zss-mobile-composer-panel .zss-composer,
+  .zss-mobile-composer-panel .zss-composer:focus-within {
+    min-height: 0;
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    margin: 0;
+    padding: 12px 15px 10px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
     box-shadow: none;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    transition:
-      background 140ms ease,
-      transform 100ms ease;
   }
 
-  .zss-mobile-header .zss-icon-button:hover {
-    background: color-mix(in srgb, var(--text-normal) 8%, transparent);
+  .zss-mobile-composer-panel .zss-composer-input-area {
+    min-height: 0;
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 8px;
   }
 
-  .zss-mobile-header .zss-icon-button:active {
-    transform: scale(0.96);
-    background: color-mix(in srgb, var(--text-normal) 12%, transparent);
+  .zss-mobile-composer-panel .zss-composer-editor-host {
+    min-height: 132px;
+    max-height: calc(var(--zss-mobile-viewport-height, 100dvh) - 218px);
+    flex: 1 1 auto;
+    padding: 2px 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
-  .zss-mobile-header-title {
-    display: grid;
-    justify-items: center;
-    gap: 1px;
+  .zss-mobile-composer-panel .zss-composer-editor-host .cm-editor,
+  .zss-mobile-composer-panel .zss-composer-editor-host .cm-content {
+    min-height: 132px;
   }
 
-  .zss-mobile-header-title strong {
-    font-size: var(--font-ui-small);
+  .zss-mobile-composer-panel .zss-composer-editor-host .cm-editor {
+    font-size: 17px;
+    line-height: 1.62;
   }
 
-  .zss-mobile-header-title span {
-    color: var(--zss-muted);
-    font-size: var(--font-ui-smaller);
+  .zss-mobile-composer-panel .zss-composer .zss-composer-tools {
+    max-height: none;
+    justify-content: flex-start;
+    gap: 0;
+    opacity: 1;
+    visibility: visible;
+    overflow: visible;
+    transform: none;
+    transition: none;
+  }
+
+  .zss-mobile-composer-panel button.zss-tool-button {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+
+  .zss-mobile-composer-panel .zss-tool-button.is-active {
+    background: var(--background-modifier-hover);
+    color: var(--text-normal);
+  }
+
+  .zss-mobile-composer-panel .zss-tool-label,
+  .zss-mobile-composer-panel .zss-send-label {
+    display: none;
+  }
+
+  .zss-mobile-composer-panel .zss-tool-button svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  .zss-mobile-composer-panel .zss-send-button,
+  .zss-mobile-composer-panel .zss-send-button:hover:not(:disabled) {
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    padding: 0;
+    border-radius: 50%;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .zss-mobile-composer-panel .zss-send-button:disabled {
+    width: 44px;
+    min-width: 44px;
+    padding: 0;
+    border-radius: 50%;
+  }
+
+  .zss-mobile-composer-panel .zss-cancel-button {
+    min-height: 44px;
+    padding-inline: 10px;
+    font-size: 12px;
+  }
+
+  .zss-mobile-composer-panel .zss-composer-tag-row {
+    display: none;
+  }
+
+  .zss-mobile-composer-panel .zss-composer.is-mobile-tags-open .zss-composer-tag-row {
+    max-height: 44px;
+    display: flex;
+    margin: 0;
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+    transition-delay: 0s;
+  }
+
+  .zss-mobile-composer-panel button.zss-composer-tag {
+    min-height: 40px;
+    padding: 6px 12px;
   }
 
   .zss-mobile-dock {
@@ -4276,19 +4403,21 @@ button.zss-relation-picker-item:focus-visible {
     min-width: 0;
     min-height: 44px;
     display: grid;
-    grid-template-rows: 22px auto;
+    grid-template-rows: 24px;
     place-items: center;
-    gap: 1px;
-    padding: 3px 2px;
+    padding: 0;
     border: 0;
     border-radius: 999px;
     background: transparent;
     color: var(--zss-muted);
     box-shadow: none;
     cursor: pointer;
-    font-size: 9.5px;
     font-weight: var(--font-medium);
     line-height: 1.1;
+  }
+
+  button.zss-mobile-dock-item > span:last-child {
+    display: none;
   }
 
   button.zss-mobile-dock-item:hover {
@@ -4309,8 +4438,8 @@ button.zss-relation-picker-item:focus-visible {
   }
 
   .zss-mobile-dock-icon svg {
-    width: 18px;
-    height: 18px;
+    width: 20px;
+    height: 20px;
     stroke-width: 1.9;
   }
 
@@ -4414,7 +4543,15 @@ button.zss-relation-picker-item:focus-visible {
   }
 
   .zss-page-heading h1 {
-    font-size: 22px;
+    display: none;
+  }
+
+  .zss-page-heading {
+    align-items: center;
+  }
+
+  .zss-page-heading span {
+    font-size: 12.5px;
   }
 
   button.zss-nav-item {
@@ -4511,7 +4648,56 @@ button.zss-relation-picker-item:focus-visible {
   }
 
   .zss-entry-actions {
+    gap: 4px;
     opacity: 1;
+  }
+
+  .zss-timeline {
+    gap: 10px;
+  }
+
+  .zss-entry {
+    gap: 10px;
+    padding: 15px 15px 9px;
+    border-radius: 16px;
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, white 8%, transparent),
+      0 1px 2px rgb(0 0 0 / 6%);
+  }
+
+  .zss-entry:hover {
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, white 8%, transparent),
+      0 1px 2px rgb(0 0 0 / 6%);
+  }
+
+  .zss-entry-meta {
+    font-size: 12px;
+  }
+
+  .zss-entry-meta > span {
+    font-size: 10px;
+    letter-spacing: 0.03em;
+  }
+
+  .zss-entry-body {
+    font-size: 15.5px;
+    line-height: 1.68;
+  }
+
+  .zss-entry-tags span {
+    min-height: 26px;
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 9px;
+    font-size: 11px;
+  }
+
+  .zss-entry-action {
+    min-height: 40px;
+    padding: 8px 10px;
+    color: var(--zss-muted);
+    font-size: 12px;
   }
 
   .zss-calendar-card {
@@ -4597,40 +4783,81 @@ button.zss-relation-picker-item:focus-visible {
 
   .zss-drawer-backdrop {
     position: fixed;
-    inset: 58px 0 0;
+    inset: var(
+        --zss-mobile-chrome-top,
+        max(calc(44px + env(safe-area-inset-top)), var(--header-height, 44px))
+      )
+      0 0;
     z-index: 50;
-    background: rgb(0 0 0 / 28%);
+    background: rgb(0 0 0 / 30%);
   }
 
   .zss-mobile-drawer {
     position: fixed;
-    inset: 58px auto 0 0;
+    top: var(
+      --zss-mobile-chrome-top,
+      max(calc(44px + env(safe-area-inset-top)), var(--header-height, 44px))
+    );
+    bottom: 0;
+    left: 0;
     z-index: 51;
-    width: min(310px, calc(100vw - 54px));
+    width: min(320px, calc(100vw - 64px));
     display: grid;
     align-content: start;
-    gap: 18px;
-    padding: 18px 14px max(24px, env(safe-area-inset-bottom));
+    gap: 14px;
+    padding:
+      16px
+      14px
+      max(108px, calc(92px + env(safe-area-inset-bottom)))
+      max(16px, env(safe-area-inset-left));
     overflow-y: auto;
-    border-right: 1px solid var(--zss-glass-border);
-    background: color-mix(in srgb, var(--background-primary) 86%, transparent);
-    box-shadow:
-      inset -1px 0 0 var(--zss-glass-highlight),
-      12px 0 38px rgb(0 0 0 / 26%);
-    backdrop-filter: blur(26px) saturate(1.42);
-    -webkit-backdrop-filter: blur(26px) saturate(1.42);
+    border: 0;
+    border-radius: 0 12px 0 0;
+    background: var(--background-secondary);
+    box-shadow: var(--shadow-l, 12px 0 38px rgb(0 0 0 / 24%));
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
     transform: translateX(-104%);
-    transition: transform 200ms ease;
+    transition:
+      transform 240ms cubic-bezier(0.32, 0.72, 0, 1),
+      opacity 180ms ease,
+      visibility 0s linear 240ms;
     contain: layout paint;
     overscroll-behavior: contain;
   }
 
   .zss-mobile-drawer.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
     transform: translateX(0);
+    transition-delay: 0s;
+  }
+
+  .zss-mobile-drawer .zss-brand-header {
+    padding: 2px 4px 4px;
+    min-height: 46px;
+  }
+
+  .zss-mobile-drawer .zss-brand-actions {
+    opacity: 1;
+  }
+
+  .zss-mobile-drawer .zss-brand-actions .zss-icon-button {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+  }
+
+  .zss-mobile-drawer .zss-sidebar-stat {
+    background: color-mix(in srgb, var(--background-primary) 62%, transparent);
   }
 
   .zss-mobile-drawer .zss-sidebar-bottom {
-    margin-top: 14px;
+    margin-top: 0;
   }
 
   .zss-relation-backdrop {
@@ -4705,10 +4932,9 @@ button.zss-relation-picker-item:focus-visible {
     -webkit-backdrop-filter: none;
   }
 
-  .zss-mobile-header,
   .zss-mobile-drawer,
   .zss-relation-panel {
-    background: var(--background-primary);
+    background: var(--background-secondary);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
   }
@@ -4747,11 +4973,10 @@ button.zss-relation-picker-item:focus-visible {
 }
 
 .zss-app.is-reduce-transparency :is(
-  .zss-mobile-header,
   .zss-mobile-drawer,
   .zss-relation-panel
 ) {
-  background: var(--background-primary);
+  background: var(--background-secondary);
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
@@ -4774,7 +4999,9 @@ button.zss-relation-picker-item:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .zss-mobile-drawer {
+  .zss-mobile-drawer,
+  .zss-mobile-composer-backdrop,
+  .zss-mobile-composer-panel {
     transition: none;
   }
 
@@ -4787,10 +5014,6 @@ button.zss-relation-picker-item:focus-visible {
   button.zss-composer-tag,
   .zss-composer-tools,
   button.zss-tool-button,
-  .zss-mobile-header .zss-icon-button {
-    transition: none;
-  }
-
   .zss-mobile-dock-nav,
   button.zss-mobile-dock-item,
   .zss-mobile-create {
@@ -4801,7 +5024,6 @@ button.zss-relation-picker-item:focus-visible {
   .zss-primary-button:active:not(:disabled),
   button.zss-composer-tag:active,
   button.zss-tool-button:active:not(:disabled),
-  .zss-mobile-header .zss-icon-button:active,
   .zss-mobile-create:active {
     transform: none;
   }

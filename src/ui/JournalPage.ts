@@ -39,7 +39,6 @@ export class JournalPage {
   private timelineHost: HTMLElement | null = null;
   private checkboxHost: HTMLElement | null = null;
   private futureTaskHost: HTMLElement | null = null;
-  private composerSlot: HTMLElement | null = null;
   private monthTitle: HTMLElement | null = null;
   private pageTitleHost: HTMLElement | null = null;
   private pageSubtitleHost: HTMLElement | null = null;
@@ -59,9 +58,9 @@ export class JournalPage {
   }
 
   dispose(): void {
+    this.shell.setComposerFocusHandler(null);
     this.composer?.destroy();
     this.composer = null;
-    this.composerSlot = null;
     this.clearTimelineComponents();
   }
 
@@ -109,12 +108,13 @@ export class JournalPage {
       this.calendarHost = null;
     }
 
-    const composerSlot = container.createDiv({
-      cls: "zss-composer-slot",
-      attr: { "data-zss-composer-placement": layout.composerPlacement },
-    });
-    this.composerSlot = composerSlot;
-    this.composer = new Composer(composerSlot, {
+    const composerParent = Platform.isMobile
+      ? container
+      : container.createDiv({
+          cls: "zss-composer-slot",
+          attr: { "data-zss-composer-placement": layout.composerPlacement },
+        });
+    this.composer = new Composer(composerParent, {
       tags: this.settings.composerTags,
       onSave: (body) => this.saveEntry(body),
       onUpdate: (entryId, body) => this.updateEntry(entryId, body),
@@ -124,6 +124,7 @@ export class JournalPage {
       onInsertAttachment: (file) => this.insertAttachment(file),
       resolveImage: (path) => this.resolveImagePath(path),
     });
+    this.shell.setComposerFocusHandler(() => this.scrollComposerIntoView());
     this.checkboxHost = container.createDiv({ cls: "zss-checkbox-section" });
     this.futureTaskHost = container.createDiv({ cls: "zss-future-tasks" });
     const timeline = container.createEl("section", {
@@ -195,12 +196,6 @@ export class JournalPage {
       const weekDays = days.slice(index, index + 7);
       for (const day of weekDays) {
         this.renderDay(week, day, today);
-      }
-      if (
-        this.composerSlot &&
-        weekDays.some((day) => day.key === this.selectedDateKey)
-      ) {
-        week.appendChild(this.composerSlot);
       }
     }
   }
@@ -351,9 +346,12 @@ export class JournalPage {
     if (!entries.length) {
       this.timelineHost.createDiv({
         cls: "zss-empty",
-        text: this.selectedDateKey < dateKey(new Date())
-          ? t("journal.emptyPast")
-          : t("journal.empty"),
+        text:
+          this.selectedDateKey < dateKey(new Date())
+            ? t("journal.emptyPast")
+            : Platform.isMobile
+              ? t("journal.emptyMobile")
+              : t("journal.empty"),
       });
       return;
     }
@@ -458,6 +456,10 @@ export class JournalPage {
 
   private scrollComposerIntoView(): void {
     if (!this.composer) return;
+    if (Platform.isMobile) {
+      this.composer.focus();
+      return;
+    }
     const page = this.composer.el.closest<HTMLElement>(".zss-page");
     if (!page) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

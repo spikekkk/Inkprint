@@ -31,6 +31,31 @@
   --font-semibold: 600;
 }
 
+body.theme-light {
+  color-scheme: light;
+  --background-primary: #ffffff;
+  --background-primary-alt: #f8f8fa;
+  --background-secondary: #f1f1f4;
+  --background-modifier-border: #d9d9df;
+  --background-modifier-hover: #eaeaee;
+  --background-modifier-border-focus: #786cff;
+  --text-normal: #24242a;
+  --text-muted: #70707a;
+  --text-faint: #9a9aa4;
+  --text-on-accent: #ffffff;
+  --text-selection: rgba(120, 108, 255, 0.2);
+  --interactive-accent: #786cff;
+  --interactive-accent-hover: #6b5df2;
+  --color-pink: #d96aa4;
+  --color-purple: #786cff;
+  --color-blue: #4d91ea;
+  --color-green: #53ad7f;
+  --color-orange: #d6914f;
+  --color-cyan: #4db3c2;
+  background: var(--background-primary);
+  color: var(--text-normal);
+}
+
 html,
 body {
   width: 100%;
@@ -42,11 +67,67 @@ body {
   font-family: var(--font-text);
 }
 
+body {
+  display: flex;
+  flex-direction: column;
+}
+
 button {
   font: inherit;
 }
 
+.preview-native-header {
+  height: 52px;
+  flex: 0 0 52px;
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) 72px;
+  align-items: center;
+  padding: 0 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--background-modifier-border) 54%, transparent);
+  background: color-mix(in srgb, var(--background-primary) 90%, transparent);
+  color: var(--text-normal);
+}
+
+.preview-native-header > strong {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.preview-native-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 2px;
+}
+
+.preview-native-button {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-muted);
+  box-shadow: none;
+}
+
+.preview-native-button:active {
+  background: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
 .inkprint-view {
   width: 100vw;
-  height: 100vh;
+  height: calc(100vh - 52px);
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.zss-app {
+  --zss-mobile-chrome-top: 52px;
 }

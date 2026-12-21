@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { getJournalLayout } from "../src/ui/JournalLayout";
 
 describe("journal layout", () => {
-  it("places the composer immediately after the selected week on mobile", () => {
+  it("moves writing into a dedicated overlay on mobile", () => {
     expect(getJournalLayout(true)).toEqual({
       mode: "mobile",
       showCalendar: true,
-      composerPlacement: "after-selected-week",
+      composerPlacement: "overlay",
     });
   });
 

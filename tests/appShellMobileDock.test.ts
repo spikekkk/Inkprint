@@ -5,6 +5,7 @@ import { AppShell, type AppShellServices } from "../src/ui/AppShell";
 describe("AppShell mobile dock", () => {
   it("provides four primary destinations and one create action", () => {
     const host = document.createElement("div");
+    const onPageChange = vi.fn();
     const shell = new AppShell({
       app: {} as never,
       vault: {
@@ -12,6 +13,7 @@ describe("AppShell mobile dock", () => {
       } as never,
       container: host,
       settings: DEFAULT_SETTINGS,
+      onPageChange,
       services: {
         dailyIndex: {
           snapshot: vi.fn(async () => ({
@@ -27,6 +29,7 @@ describe("AppShell mobile dock", () => {
     });
 
     shell.mount();
+    expect(onPageChange).toHaveBeenLastCalledWith("journal");
 
     const items = Array.from(
       host.querySelectorAll<HTMLButtonElement>(".zss-mobile-dock-item"),
@@ -43,12 +46,22 @@ describe("AppShell mobile dock", () => {
         "aria-label",
       ),
     ).toBe("回到今天并开始记录");
+    expect(items.map((item) => item.getAttribute("aria-label"))).toEqual([
+      "今日",
+      "待办",
+      "统计",
+      "文件",
+    ]);
+    expect(host.querySelector(".zss-mobile-header")).toBeNull();
     expect(
-      host.querySelector<HTMLButtonElement>(".zss-mobile-header .zss-icon-button:last-child")
-        ?.getAttribute("aria-label"),
-    ).toBe("全局搜索");
+      host.querySelectorAll(".zss-mobile-drawer .zss-nav-item"),
+    ).toHaveLength(6);
+    expect(
+      host.querySelector(".zss-mobile-drawer .zss-sidebar-stats"),
+    ).not.toBeNull();
 
     items[1].click();
+    expect(onPageChange).toHaveBeenLastCalledWith("tasks");
     expect(items[1].classList.contains("is-active")).toBe(true);
     expect(items[0].classList.contains("is-active")).toBe(false);
     expect(items[1].getAttribute("aria-current")).toBe("page");

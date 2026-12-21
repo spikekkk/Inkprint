@@ -1,5 +1,5 @@
 export type JournalLayoutMode = "mobile" | "desktop";
-export type ComposerPlacement = "after-selected-week" | "top";
+export type ComposerPlacement = "overlay" | "top";
 
 export interface JournalLayout {
   mode: JournalLayoutMode;
@@ -12,7 +12,7 @@ export function getJournalLayout(isMobile: boolean): JournalLayout {
     ? {
         mode: "mobile",
         showCalendar: true,
-        composerPlacement: "after-selected-week",
+      composerPlacement: "overlay",
       }
     : {
         mode: "desktop",

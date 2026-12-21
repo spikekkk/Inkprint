@@ -1,6 +1,6 @@
-import { ItemView, WorkspaceLeaf } from "obsidian";
+import { ItemView, Platform, WorkspaceLeaf } from "obsidian";
 import { VIEW_TYPE_INKPRINT } from "../constants";
-import { setLanguage } from "../i18n";
+import { setLanguage, t, type TranslationKey } from "../i18n";
 import type { SettingsStore } from "../services/SettingsStore";
 import { CheckboxService } from "../services/CheckboxService";
 import { DailyIndex } from "../services/DailyIndex";
@@ -17,13 +17,24 @@ import { StatsPage } from "../ui/StatsPage";
 import { TagPage } from "../ui/TagPage";
 import { TaskPage } from "../ui/TaskPage";
 import { VaultPage } from "../ui/VaultPage";
+import type { AppPage } from "../ui/PageState";
 
 export { VIEW_TYPE_INKPRINT } from "../constants";
+
+const PAGE_TITLE_KEYS: Record<AppPage, TranslationKey> = {
+  journal: "nav.journal",
+  tags: "nav.tags",
+  tasks: "nav.tasks",
+  stats: "nav.stats",
+  vault: "nav.vault",
+  search: "nav.search",
+};
 
 export class InkprintView extends ItemView {
   private shell: AppShell | null = null;
   private journal: JournalPage | null = null;
   private dailyIndex: DailyIndex | null = null;
+  private mobileMenuAction: HTMLElement | null = null;
 
   constructor(
     leaf: WorkspaceLeaf,
@@ -65,6 +76,7 @@ export class InkprintView extends ItemView {
       vault: this.app.vault,
       container: this.contentEl,
       settings,
+      onPageChange: (page) => this.syncNativeHeader(page),
       services: {
         dailyIndex,
         daily,
@@ -104,9 +116,18 @@ export class InkprintView extends ItemView {
     this.shell.registerPage("tasks", (container) => tasks.render(container));
     this.shell.registerPage("vault", (container) => vault.render(container));
     this.shell.mount();
+    if (Platform.isMobile && (!this.mobileMenuAction || !this.mobileMenuAction.isConnected)) {
+      this.mobileMenuAction = this.addAction(
+        "panel-left-open",
+        t("sidebar.menu"),
+        () => this.shell?.toggleDrawer(),
+      );
+    }
   }
 
   async onClose(): Promise<void> {
+    this.mobileMenuAction?.remove();
+    this.mobileMenuAction = null;
     this.journal?.dispose();
     this.journal = null;
     this.shell?.dispose();
@@ -117,5 +138,15 @@ export class InkprintView extends ItemView {
 
   async refresh(): Promise<void> {
     await this.onOpen();
+  }
+
+  private syncNativeHeader(page: AppPage): void {
+    const title = t(PAGE_TITLE_KEYS[page]);
+    const apply = (): void => {
+      const leaf = this.containerEl.closest<HTMLElement>(".workspace-leaf-content");
+      leaf?.querySelector<HTMLElement>(".view-header-title")?.setText(title);
+    };
+    apply();
+    window.setTimeout(apply, 0);
   }
 }

@@ -22,12 +22,17 @@ export class Composer {
   private readonly saveLabel: HTMLSpanElement;
   private readonly toolbar: HTMLElement;
   private readonly toolbarButtons: HTMLButtonElement[];
+  private readonly tagToolButton: HTMLButtonElement;
   private readonly overflowButton: HTMLButtonElement;
   private readonly tagButtons: HTMLButtonElement[];
   private editable = true;
   private editingEntryId: string | null = null;
   private resizeObserver: ResizeObserver | null = null;
   private lastToolbarWidth = -1;
+  private mobileLayer: HTMLElement | null = null;
+  private mobileAppRoot: HTMLElement | null = null;
+  private mobileCloseTimer: number | null = null;
+  private mobileViewportAttached = false;
 
   constructor(parent: HTMLElement, private readonly options: ComposerOptions) {
     this.el = parent.createEl("section", {
@@ -80,8 +85,11 @@ export class Composer {
     const bar = inputArea.createDiv({ cls: "zss-composer-bar" });
     const tools = bar.createDiv({ cls: "zss-composer-tools" });
     this.toolbar = tools;
+    this.tagToolButton = this.createTool(tools, "hash", t("composer.tag"), () =>
+      this.handleTagTool(),
+    );
     this.toolbarButtons = [
-      this.createTool(tools, "hash", t("composer.tag"), () => this.insertText("#")),
+      this.tagToolButton,
       this.createTool(tools, "link-2", t("composer.relate"), () =>
         this.options.onOpenRelations(),
       ),
@@ -113,7 +121,10 @@ export class Composer {
       attr: { type: "button", "aria-label": t("composer.cancelEditAria") },
     });
     this.cancelEditButton.hidden = true;
-    this.cancelEditButton.addEventListener("click", () => this.cancelEdit());
+    this.cancelEditButton.addEventListener("click", () => {
+      this.cancelEdit();
+      this.closeMobileSheet();
+    });
     this.saveButton = actions.createEl("button", {
       cls: "zss-send-button",
       attr: {
@@ -130,23 +141,32 @@ export class Composer {
     });
     this.saveButton.addEventListener("click", () => void this.save());
     this.updateAvailability(false);
+    this.setupMobileSheet(parent);
     this.observeToolbar();
   }
 
   focus(): void {
-    this.focusSoon();
+    if (Platform.isMobile && this.mobileLayer) this.openMobileSheet();
+    else this.focusSoon();
   }
 
   destroy(): void {
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
     window.removeEventListener("resize", this.scheduleToolbarRefresh);
+    if (this.mobileCloseTimer !== null) window.clearTimeout(this.mobileCloseTimer);
+    this.mobileCloseTimer = null;
+    this.detachMobileViewport();
+    this.mobileLayer?.remove();
+    this.mobileLayer = null;
+    this.mobileAppRoot = null;
     this.editor.destroy();
     this.el.remove();
   }
 
   clear(): void {
     this.cancelEdit(false);
+    this.setMobileTagsOpen(false);
     this.editor.reset();
   }
 
@@ -164,6 +184,7 @@ export class Composer {
 
   beginEdit(entryId: string, body: string): void {
     this.editingEntryId = entryId;
+    this.setMobileTagsOpen(false);
     this.cancelEditButton.hidden = false;
     this.saveLabel.setText(t("composer.saveChanges"));
     this.saveButton.setAttribute("aria-label", t("composer.saveChanges"));
@@ -220,11 +241,14 @@ export class Composer {
         await this.options.onSave(body);
       }
       this.clear();
+      this.closeMobileSheet();
     } catch (error) {
       new Notice(error instanceof Error ? error.message : t("composer.saveFailed"));
     } finally {
       this.updateAvailability(this.editor.hasContent);
-      this.focusSoon();
+      if (!Platform.isMobile || this.mobileLayer?.classList.contains("is-open")) {
+        this.focusSoon();
+      }
     }
   }
 
@@ -331,6 +355,7 @@ export class Composer {
     if (!normalized) return;
     const token = `#${normalized}`;
     if (this.editor.value.includes(token)) {
+      this.setMobileTagsOpen(false);
       this.editor.focus();
       return;
     }
@@ -338,6 +363,143 @@ export class Composer {
     const prefix =
       start > 0 && !/\s$/.test(this.editor.value.slice(0, start)) ? " " : "";
     this.insertText(`${prefix}${token} `);
+    this.setMobileTagsOpen(false);
+  }
+
+  private handleTagTool(): void {
+    if (!Platform.isMobile || !this.mobileLayer) {
+      this.insertText("#");
+      return;
+    }
+    this.setMobileTagsOpen(!this.el.classList.contains("is-mobile-tags-open"));
+  }
+
+  private setMobileTagsOpen(open: boolean): void {
+    if (!this.mobileLayer) return;
+    this.el.classList.toggle("is-mobile-tags-open", open);
+    this.tagToolButton.classList.toggle("is-active", open);
+    this.tagToolButton.setAttribute("aria-expanded", String(open));
+  }
+
+  private setupMobileSheet(parent: HTMLElement): void {
+    if (!Platform.isMobile) return;
+    const layer = createDiv({
+      cls: "zss-mobile-composer-layer",
+      attr: { "aria-hidden": "true" },
+    });
+    layer.hidden = true;
+    const backdrop = layer.createDiv({ cls: "zss-mobile-composer-backdrop" });
+    backdrop.addEventListener("click", () => this.closeMobileSheet());
+    const stage = layer.createDiv({ cls: "zss-mobile-composer-stage" });
+    const panel = stage.createDiv({
+      cls: "zss-mobile-composer-panel",
+      attr: {
+        role: "dialog",
+        "aria-modal": "true",
+        "aria-label": t("composer.sheetTitle"),
+      },
+    });
+    const head = panel.createDiv({ cls: "zss-mobile-composer-head" });
+    head.createSpan({ cls: "zss-mobile-composer-grabber" });
+    head.createEl("strong", {
+      cls: "zss-mobile-composer-title",
+      text: t("composer.sheetTitle"),
+    });
+    const dismiss = head.createEl("button", {
+      cls: "zss-mobile-composer-dismiss",
+      attr: {
+        type: "button",
+        "aria-label": t("composer.dismiss"),
+      },
+    });
+    setIcon(dismiss, "chevron-down");
+    dismiss.addEventListener("click", () => this.closeMobileSheet());
+    panel.appendChild(this.el);
+    this.el.addClass("is-mobile-sheet");
+    layer.addEventListener("keydown", this.handleMobileKeydown);
+    const host = parent.closest<HTMLElement>(".inkprint-view") ?? parent.ownerDocument.body;
+    host.appendChild(layer);
+    this.mobileLayer = layer;
+    this.mobileAppRoot =
+      host.querySelector<HTMLElement>(".zss-app") ??
+      (host.classList.contains("zss-app") ? host : null);
+    this.setMobileTagsOpen(false);
+  }
+
+  private openMobileSheet(): void {
+    const layer = this.mobileLayer;
+    if (!layer) return;
+    if (this.mobileCloseTimer !== null) {
+      window.clearTimeout(this.mobileCloseTimer);
+      this.mobileCloseTimer = null;
+    }
+    layer.hidden = false;
+    layer.setAttribute("aria-hidden", "false");
+    this.mobileAppRoot?.classList.add("has-open-mobile-composer");
+    this.attachMobileViewport();
+    this.syncMobileViewport();
+    window.requestAnimationFrame(() => {
+      if (!layer.hidden) layer.classList.add("is-open");
+    });
+    this.focusSoon();
+  }
+
+  private closeMobileSheet(): void {
+    const layer = this.mobileLayer;
+    if (!layer || layer.hidden) return;
+    this.setMobileTagsOpen(false);
+    layer.classList.remove("is-open");
+    layer.setAttribute("aria-hidden", "true");
+    this.mobileAppRoot?.classList.remove("has-open-mobile-composer");
+    this.detachMobileViewport();
+    if (this.editingEntryId) this.cancelEdit();
+    this.editor.view.contentDOM.blur();
+    if (this.mobileCloseTimer !== null) window.clearTimeout(this.mobileCloseTimer);
+    const finish = (): void => {
+      this.mobileCloseTimer = null;
+      if (!layer.classList.contains("is-open")) layer.hidden = true;
+    };
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) finish();
+    else this.mobileCloseTimer = window.setTimeout(finish, 240);
+  }
+
+  private readonly handleMobileKeydown = (event: KeyboardEvent): void => {
+    if (event.key !== "Escape" || event.isComposing) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.closeMobileSheet();
+  };
+
+  private readonly handleMobileViewportChange = (): void => {
+    this.syncMobileViewport();
+  };
+
+  private attachMobileViewport(): void {
+    if (this.mobileViewportAttached) return;
+    this.mobileViewportAttached = true;
+    window.addEventListener("resize", this.handleMobileViewportChange);
+    window.addEventListener("orientationchange", this.handleMobileViewportChange);
+    window.visualViewport?.addEventListener("resize", this.handleMobileViewportChange);
+    window.visualViewport?.addEventListener("scroll", this.handleMobileViewportChange);
+  }
+
+  private detachMobileViewport(): void {
+    if (!this.mobileViewportAttached) return;
+    this.mobileViewportAttached = false;
+    window.removeEventListener("resize", this.handleMobileViewportChange);
+    window.removeEventListener("orientationchange", this.handleMobileViewportChange);
+    window.visualViewport?.removeEventListener("resize", this.handleMobileViewportChange);
+    window.visualViewport?.removeEventListener("scroll", this.handleMobileViewportChange);
+  }
+
+  private syncMobileViewport(): void {
+    const layer = this.mobileLayer;
+    if (!layer) return;
+    const viewport = window.visualViewport;
+    const height = Math.max(240, Math.round(viewport?.height ?? window.innerHeight));
+    const top = Math.max(0, Math.round(viewport?.offsetTop ?? 0));
+    layer.style.setProperty("--zss-mobile-viewport-height", `${height}px`);
+    layer.style.setProperty("--zss-mobile-viewport-top", `${top}px`);
   }
 
   private focusSoon(): void {

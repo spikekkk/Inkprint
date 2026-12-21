@@ -29,6 +29,7 @@ export interface AppShellOptions {
   container: HTMLElement;
   settings: InkprintSettings;
   services: AppShellServices;
+  onPageChange?: (page: AppPage) => void;
 }
 
 type PageRenderer = (container: HTMLElement, shell: AppShell) => void | Promise<void>;
@@ -66,6 +67,9 @@ export class AppShell {
   private dateHandler: ((dateKey: string) => void) | null = null;
   private tagHandler: ((tag: string) => void) | null = null;
   private sidebarExpandButton: HTMLButtonElement | null = null;
+  private composerFocusHandler: (() => void) | null = null;
+  private drawerReturnFocus: HTMLElement | null = null;
+  private chromeObserver: ResizeObserver | null = null;
 
   constructor(readonly options: AppShellOptions) {}
 
@@ -81,24 +85,6 @@ export class AppShell {
     const root = container.createDiv({ cls: "zss-app" });
     root.toggleClass("is-reduce-transparency", this.options.settings.reduceTransparency);
     this.root = root;
-    const header = root.createEl("header", { cls: "zss-mobile-header" });
-    const menuButton = header.createEl("button", {
-      cls: "zss-icon-button",
-      attr: { type: "button", "aria-label": t("sidebar.menu") },
-    });
-    setIcon(menuButton, "panel-left-open");
-    menuButton.addEventListener("click", () => this.setDrawerOpen(true));
-
-    const title = header.createDiv({ cls: "zss-mobile-header-title" });
-    title.createEl("strong", { text: "Inkprint" });
-    title.createSpan({ text: t("brand.tagline") });
-    const searchButton = header.createEl("button", {
-      cls: "zss-icon-button",
-      attr: { type: "button", "aria-label": t("nav.search") },
-    });
-    setIcon(searchButton, "search");
-    searchButton.addEventListener("click", () => this.setPage("search"));
-
     const body = root.createDiv({ cls: "zss-body" });
     const sidebar = body.createEl("aside", { cls: "zss-sidebar" });
     this.renderBrand(sidebar, "desktop");
@@ -136,9 +122,14 @@ export class AppShell {
       attr: { "aria-hidden": "true", "aria-label": t("sidebar.menu") },
     });
     this.renderBrand(this.drawer, "drawer");
+    const drawerStats = this.drawer.createDiv({ cls: "zss-sidebar-stats" });
+    void this.populateSidebarStats(drawerStats);
     this.renderNavigation(this.drawer);
+    const drawerTags = this.drawer.createDiv({ cls: "zss-sidebar-tags" });
+    void this.populateSidebarTags(drawerTags);
     this.renderTrashButton(this.drawer);
     this.renderMobileDock(root);
+    this.observeNativeChrome();
 
     this.unsubscribe = this.state.subscribe((page) => void this.showPage(page));
     void this.showPage(this.state.getPage());
@@ -157,7 +148,18 @@ export class AppShell {
     this.todayHandler?.();
     this.setPage("journal");
     this.setDrawerOpen(false);
-    this.focusComposerWhenReady();
+    window.setTimeout(() => {
+      if (this.composerFocusHandler) this.composerFocusHandler();
+      else this.focusComposerWhenReady();
+    }, 0);
+  }
+
+  setComposerFocusHandler(handler: (() => void) | null): void {
+    this.composerFocusHandler = handler;
+  }
+
+  toggleDrawer(): void {
+    this.setDrawerOpen(!this.drawer?.classList.contains("is-open"));
   }
 
   private focusComposerWhenReady(attempt = 0): void {
@@ -208,6 +210,12 @@ export class AppShell {
     this.dateHandler = null;
     this.tagHandler = null;
     this.sidebarExpandButton = null;
+    this.composerFocusHandler = null;
+    this.drawerReturnFocus = null;
+    window.removeEventListener("resize", this.handleViewportResize);
+    window.removeEventListener("orientationchange", this.handleViewportResize);
+    this.chromeObserver?.disconnect();
+    this.chromeObserver = null;
   }
 
   setTodayHandler(handler: () => void): void {
@@ -238,6 +246,7 @@ export class AppShell {
       else button.removeAttribute("aria-current");
     });
     if (page !== "tags") this.activateSidebarTag(null);
+    this.options.onPageChange?.(page);
 
     if (this.rendered.has(page)) return;
     const container = this.pageContainers.get(page);
@@ -283,6 +292,7 @@ export class AppShell {
       },
     });
     setIcon(close, mode === "drawer" ? "x" : "panel-left-close");
+    if (mode === "drawer") close.dataset.zssDrawerClose = "true";
     close.addEventListener("click", () => {
       if (mode === "drawer") this.setDrawerOpen(false);
       else this.setSidebarCollapsed(true);
@@ -381,7 +391,11 @@ export class AppShell {
     for (const page of MOBILE_DOCK_PAGES) {
       const button = nav.createEl("button", {
         cls: "zss-mobile-dock-item",
-        attr: { type: "button", "data-zss-nav": page.id },
+        attr: {
+          type: "button",
+          "data-zss-nav": page.id,
+          "aria-label": t(page.labelKey),
+        },
       });
       const icon = button.createSpan({ cls: "zss-mobile-dock-icon" });
       setIcon(icon, page.icon);
@@ -439,12 +453,53 @@ export class AppShell {
 
   private setDrawerOpen(open: boolean): void {
     if (!this.drawer || !this.drawerBackdrop) return;
+    const wasOpen = this.drawer.classList.contains("is-open");
+    if (open && !wasOpen && document.activeElement instanceof HTMLElement) {
+      this.drawerReturnFocus = document.activeElement;
+    }
+    if (open) this.syncMobileChromeTop();
     this.drawer.classList.toggle("is-open", open);
     this.drawer.setAttribute("aria-hidden", String(!open));
     this.drawerBackdrop.hidden = !open;
     this.root?.classList.toggle("has-open-drawer", open);
     if (open) {
-      this.drawer.querySelector<HTMLButtonElement>("button")?.focus();
+      this.drawer
+        .querySelector<HTMLButtonElement>("[data-zss-drawer-close]")
+        ?.focus({ preventScroll: true });
+    } else if (wasOpen) {
+      this.drawerReturnFocus?.focus({ preventScroll: true });
+      this.drawerReturnFocus = null;
+    }
+  }
+
+  private readonly handleViewportResize = (): void => {
+    this.syncMobileChromeTop();
+  };
+
+  private observeNativeChrome(): void {
+    window.addEventListener("resize", this.handleViewportResize);
+    window.addEventListener("orientationchange", this.handleViewportResize);
+    const header = this.findNativeHeader();
+    if (header && typeof ResizeObserver !== "undefined") {
+      this.chromeObserver = new ResizeObserver(this.handleViewportResize);
+      this.chromeObserver.observe(header);
+    }
+    window.requestAnimationFrame(this.handleViewportResize);
+  }
+
+  private findNativeHeader(): HTMLElement | null {
+    const leaf = this.options.container.closest<HTMLElement>(".workspace-leaf-content");
+    return leaf?.querySelector<HTMLElement>(".view-header") ?? null;
+  }
+
+  private syncMobileChromeTop(): void {
+    if (!this.root) return;
+    const header = this.findNativeHeader();
+    const rect = header?.getBoundingClientRect();
+    if (rect && rect.height > 0 && rect.bottom > 0 && rect.bottom <= window.innerHeight) {
+      this.root.style.setProperty("--zss-mobile-chrome-top", `${Math.ceil(rect.bottom)}px`);
+    } else {
+      this.root.style.removeProperty("--zss-mobile-chrome-top");
     }
   }
 }
