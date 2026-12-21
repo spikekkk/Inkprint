@@ -1,6 +1,6 @@
 {
   "name": "inkprint",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "AI writes its own. I write mine. A local-first journal for human-authored notes.",
   "private": true,
   "type": "module",
@@ -16,7 +16,6 @@
     "@codemirror/view": "^6.43.15",
     "@lezer/common": "^1.5.6",
     "@types/node": "^22.15.0",
-    "builtin-modules": "^5.0.0",
     "esbuild": "^0.28.0",
     "jsdom": "^26.1.0",
     "obsidian": "^1.14.4",

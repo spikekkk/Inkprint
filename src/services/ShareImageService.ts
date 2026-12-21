@@ -98,7 +98,7 @@ export async function createEntryShareImage(
   options: ShareCardOptions = {},
 ): Promise<ShareImageResult> {
   const text = toSharePlainText(entry.body, entry.tags);
-  const canvas = document.createElement("canvas");
+  const canvas = createEl("canvas");
   const scale = 2;
   const context = canvas.getContext("2d");
   if (!context) throw new Error(t("error.shareUnavailable"));

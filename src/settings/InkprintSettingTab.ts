@@ -211,7 +211,7 @@ export class InkprintSettingTab extends PluginSettingTab {
             .map((tag) => tag.trim().replace(/^#+/, ""))
             .filter(Boolean)
         : value;
-    const next = { ...current, [key]: normalizedValue } as InkprintSettings;
+    const next = { ...current, [key]: normalizedValue };
     if (key === "language") setLanguage(next.language);
     await this.store.save(next);
     this.onSettingsChanged();

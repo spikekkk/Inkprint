@@ -229,8 +229,7 @@ interface CreateElementOptions {
   attr?: Record<string, string | number | boolean | null | undefined>;
 }
 
-function createElement<K extends keyof HTMLElementTagNameMap>(
-  this: HTMLElement,
+function createDetachedElement<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   options?: CreateElementOptions,
 ): HTMLElementTagNameMap[K] {
@@ -240,9 +239,28 @@ function createElement<K extends keyof HTMLElementTagNameMap>(
   Object.entries(options?.attr ?? {}).forEach(([name, value]) => {
     if (value !== null && value !== undefined) element.setAttribute(name, String(value));
   });
+  return element;
+}
+
+function createElement<K extends keyof HTMLElementTagNameMap>(
+  this: HTMLElement,
+  tag: K,
+  options?: CreateElementOptions,
+): HTMLElementTagNameMap[K] {
+  const element = createDetachedElement(tag, options);
   this.appendChild(element);
   return element;
 }
+
+Object.assign(globalThis, {
+  createEl: createDetachedElement,
+  createDiv(options?: CreateElementOptions) {
+    return createDetachedElement("div", options);
+  },
+  createSpan(options?: CreateElementOptions) {
+    return createDetachedElement("span", options);
+  },
+});
 
 Object.assign(HTMLElement.prototype, {
   createEl: createElement,

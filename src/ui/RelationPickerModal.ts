@@ -25,8 +25,8 @@ export class RelationPickerModal extends FuzzySuggestModal<RelationCandidate> {
     this.setPlaceholder(t("relationPicker.search"));
   }
 
-  onOpen(): void {
-    super.onOpen();
+  async onOpen(): Promise<void> {
+    await super.onOpen();
     this.modalEl.addClass("inkprint-relation-picker-modal");
     this.modalEl.querySelector(".zss-relation-picker-head")?.remove();
     const head = this.modalEl.createDiv({ cls: "zss-relation-picker-head" });

@@ -127,9 +127,9 @@ export class VaultPage {
         text: summary.templatePath,
         attr: { type: "button" },
       });
-      open.addEventListener("click", async () => {
+      open.addEventListener("click", () => {
         const file = this.shell.options.vault.getFileByPath(summary.templatePath!);
-        if (file) await this.openFile(file);
+        if (file) void this.openFile(file);
       });
     }
 

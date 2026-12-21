@@ -35,7 +35,7 @@ class TaskCheckboxWidget extends WidgetType {
   }
 
   toDOM(view: EditorView): HTMLElement {
-    const checkbox = document.createElement("input");
+    const checkbox = createEl("input");
     checkbox.type = "checkbox";
     checkbox.className = "task-list-item-checkbox zss-cm-task-checkbox";
     checkbox.checked = this.checked;
@@ -85,31 +85,33 @@ class ImagePreviewWidget extends WidgetType {
   }
 
   toDOM(view: EditorView): HTMLElement {
-    const card = document.createElement("span");
-    card.className = "zss-cm-image";
+    const card = createSpan({
+      cls: "zss-cm-image",
+      attr: {
+        role: "group",
+        "aria-label": `${t("composer.image")}：${fileName(this.image.path)}`,
+      },
+    });
     card.contentEditable = "false";
-    card.setAttribute("role", "group");
-    card.setAttribute("aria-label", `${t("composer.image")}：${fileName(this.image.path)}`);
 
-    const preview = document.createElement("img");
+    const preview = card.createEl("img");
     preview.src = this.url;
     preview.alt = fileName(this.image.path);
     preview.loading = "lazy";
     preview.draggable = false;
 
-    const copy = document.createElement("span");
-    copy.className = "zss-cm-image-copy";
-    const name = document.createElement("small");
-    name.textContent = fileName(this.image.path);
-    const kind = document.createElement("span");
-    kind.textContent = t("composer.imageInserted");
-    copy.append(name, kind);
+    const copy = card.createSpan({ cls: "zss-cm-image-copy" });
+    copy.createEl("small", { text: fileName(this.image.path) });
+    copy.createSpan({ text: t("composer.imageInserted") });
 
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.className = "zss-cm-image-remove";
-    remove.setAttribute("aria-label", t("composer.removeImage"));
-    remove.textContent = "×";
+    const remove = card.createEl("button", {
+      cls: "zss-cm-image-remove",
+      text: "×",
+      attr: {
+        type: "button",
+        "aria-label": t("composer.removeImage"),
+      },
+    });
     remove.addEventListener("pointerdown", (event) => event.stopPropagation());
     remove.addEventListener("click", (event) => {
       event.preventDefault();
@@ -120,7 +122,6 @@ class ImagePreviewWidget extends WidgetType {
       view.focus();
     });
 
-    card.append(preview, copy, remove);
     return card;
   }
 

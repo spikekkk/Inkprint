@@ -103,21 +103,23 @@ export class TaskPage {
       const checkbox = row.createEl("input", {
         attr: { type: "checkbox", "aria-label": item.text },
       });
-      checkbox.addEventListener("change", async () => {
-        checkbox.disabled = true;
-        try {
-          await this.shell.options.services.checkboxes.setChecked(
-            item.date,
-            item.lineIndex,
-            checkbox.checked,
-          );
-          row.classList.add("is-completing");
-          window.setTimeout(() => void this.reload(), 160);
-        } catch (error) {
-          checkbox.checked = false;
-          checkbox.disabled = false;
-          new Notice(error instanceof Error ? error.message : t("tasks.updateFailed"));
-        }
+      checkbox.addEventListener("change", () => {
+        void (async () => {
+          checkbox.disabled = true;
+          try {
+            await this.shell.options.services.checkboxes.setChecked(
+              item.date,
+              item.lineIndex,
+              checkbox.checked,
+            );
+            row.classList.add("is-completing");
+            window.setTimeout(() => void this.reload(), 160);
+          } catch (error) {
+            checkbox.checked = false;
+            checkbox.disabled = false;
+            new Notice(error instanceof Error ? error.message : t("tasks.updateFailed"));
+          }
+        })();
       });
       const copy = row.createDiv({ cls: "zss-task-copy" });
       copy.createSpan({

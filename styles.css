@@ -1553,7 +1553,7 @@ button.zss-tool-button {
 }
 
 .zss-composer-tools [hidden] {
-  display: none !important;
+  display: none;
 }
 
 .zss-tool-button .zss-tool-icon {
@@ -3819,10 +3819,10 @@ button.zss-search-result small {
   width: min(680px, calc(100vw - 32px));
 }
 
-.inkprint-relation-picker-modal input,
-.inkprint-relation-picker-modal .prompt-input {
-  padding-left: 36px !important;
-  padding-right: 36px !important;
+.modal.inkprint-relation-picker-modal input,
+.modal.inkprint-relation-picker-modal .prompt-input {
+  padding-left: 36px;
+  padding-right: 36px;
 }
 
 .zss-relation-picker-head {

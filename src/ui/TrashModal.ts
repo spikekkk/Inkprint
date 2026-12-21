@@ -59,7 +59,7 @@ export class TrashModal extends Modal {
     setIcon(statusIcon, "hard-drive");
     const statusCopy = status.createDiv();
     statusCopy.createEl("strong", { text: t("trash.systemTitle") });
-    statusCopy.createEl("span", {
+    statusCopy.createSpan({
       text: t("trash.systemDesc"),
     });
     body.createEl("p", {

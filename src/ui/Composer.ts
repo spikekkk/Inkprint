@@ -11,7 +11,7 @@ export interface ComposerOptions {
   onOpenFutureTask(): void;
   onCreateLongform(body: string): void;
   onInsertAttachment(file: File): Promise<string>;
-  resolveImage?(path: string): string | null;
+  resolveImage?: (path: string) => string | null;
 }
 
 export class Composer {
@@ -302,7 +302,7 @@ export class Composer {
   }
 
   private chooseAttachment(): void {
-    const fileInput = document.createElement("input");
+    const fileInput = createEl("input");
     fileInput.type = "file";
     fileInput.multiple = true;
     fileInput.addEventListener("change", () => {

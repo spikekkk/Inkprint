@@ -96,8 +96,8 @@ export class JournalPage {
       attr: { type: "button", "aria-label": t("journal.nextMonth") },
     });
     next.setText("›");
-    previous.addEventListener("click", () => this.changeMonth(-1));
-    next.addEventListener("click", () => this.changeMonth(1));
+    previous.addEventListener("click", () => void this.changeMonth(-1));
+    next.addEventListener("click", () => void this.changeMonth(1));
 
     const weekdays = monthCard.createDiv({ cls: "zss-weekdays", attr: { "aria-hidden": "true" } });
     const labels = this.weekdayLabels();
@@ -747,21 +747,23 @@ export class JournalPage {
         attr: { type: "checkbox", "aria-label": item.text },
       });
       input.checked = item.checked;
-      input.addEventListener("change", async () => {
-        input.disabled = true;
-        try {
-          await this.shell.options.services.checkboxes.setChecked(
-            this.selectedDateKey,
-            item.lineIndex,
-            input.checked,
-          );
-          await this.renderCheckboxes();
-        } catch (error) {
-          input.checked = item.checked;
-          new Notice(error instanceof Error ? error.message : t("tasks.updateFailed"));
-        } finally {
-          input.disabled = false;
-        }
+      input.addEventListener("change", () => {
+        void (async () => {
+          input.disabled = true;
+          try {
+            await this.shell.options.services.checkboxes.setChecked(
+              this.selectedDateKey,
+              item.lineIndex,
+              input.checked,
+            );
+            await this.renderCheckboxes();
+          } catch (error) {
+            input.checked = item.checked;
+            new Notice(error instanceof Error ? error.message : t("tasks.updateFailed"));
+          } finally {
+            input.disabled = false;
+          }
+        })();
       });
       label.createSpan({ text: item.text });
     }

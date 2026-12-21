@@ -1,10 +1,4 @@
-import {
-  normalizePath,
-  TFile,
-  TFolder,
-  type App,
-  type TAbstractFile,
-} from "obsidian";
+import { normalizePath, TFile, TFolder, type App } from "obsidian";
 import { t } from "../i18n";
 
 export interface FolderSummary {
@@ -59,7 +53,7 @@ export class VaultFolderService {
     if (this.app.vault.getAbstractFileByPath(nextPath)) {
       throw new Error(t("vault.nameExists"));
     }
-    await this.app.fileManager.renameFile(folder as TAbstractFile, nextPath);
+    await this.app.fileManager.renameFile(folder, nextPath);
     return nextPath;
   }
 
@@ -83,9 +77,10 @@ export class VaultFolderService {
   }
 
   private isExcluded(path: string): boolean {
+    const configDir = normalizePath(this.app.vault.configDir);
     return (
-      path === ".obsidian" ||
-      path.startsWith(".obsidian/") ||
+      path === configDir ||
+      path.startsWith(`${configDir}/`) ||
       path === ".trash" ||
       path.startsWith(".trash/") ||
       path === "node_modules" ||
