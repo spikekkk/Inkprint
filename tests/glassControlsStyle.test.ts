@@ -51,6 +51,24 @@ describe("Craft content and Liquid Glass control layers", () => {
     expect(styles).toMatch(/\.zss-entry::after\s*\{[^}]*display:\s*none;/s);
   });
 
+  it("keeps decorative accent washes out of page and content backgrounds", () => {
+    const app = styles.match(/\.zss-app\s*\{([^}]*)\}/s)?.[1] ?? "";
+    const calendar =
+      styles.match(/\.zss-calendar-card\s*\{([^}]*)\}/s)?.[1] ?? "";
+    const futureTaskModal =
+      styles.match(/\.inkprint-future-task-modal\s*\{([^}]*)\}/s)?.[1] ?? "";
+
+    expect(app).toContain("background: var(--background-primary);");
+    expect(app).not.toContain("radial-gradient");
+    expect(calendar).toContain("background: var(--background-primary-alt);");
+    expect(calendar).not.toContain("linear-gradient");
+    expect(styles).toMatch(
+      /\.zss-task-overview\s*\{[^}]*background: var\(--background-primary-alt\);/s,
+    );
+    expect(futureTaskModal).toContain("background: var(--background-primary-alt);");
+    expect(futureTaskModal).not.toContain("radial-gradient");
+  });
+
   it("reuses Obsidian's native mobile navbar with one separate create action", () => {
     expect(styles).not.toContain(".zss-mobile-dock");
     expect(styles).toMatch(
