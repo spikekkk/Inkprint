@@ -1,7 +1,7 @@
 {
   "id": "inkprint",
   "name": "Inkprint",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "minAppVersion": "1.13.0",
   "description": "AI writes its own. I write mine. A local-first journal for human-authored notes.",
   "author": "spikek",

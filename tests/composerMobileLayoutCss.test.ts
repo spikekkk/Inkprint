@@ -62,13 +62,18 @@ describe("composer mobile toolbar layout", () => {
     expect(layer).toContain("--zss-mobile-viewport-height");
     expect(layer).toContain("--zss-mobile-composer-origin-x");
     expect(layer).toContain("--zss-mobile-composer-origin-bottom");
-    expect(surface).toContain("border-radius: 24px 24px 0 0;");
-    expect(surface).toContain("clip-path: inset(");
-    expect(surface).toMatch(/transition:\s*clip-path/);
-    expect(panel).not.toContain("transform: translate3d(0, 100%, 0);");
-    expect(openSurface).toContain(
-      "clip-path: inset(-64px -48px -56px -48px round 24px 24px 0 0);",
+    expect(surface).toContain(
+      "top: var(--zss-mobile-composer-origin-top);",
     );
+    expect(surface).toContain("border-radius: 27px;");
+    expect(surface).toMatch(/transition:\s*top 340ms/);
+    expect(surface).not.toContain("clip-path");
+    expect(panel).not.toContain("transform: translate3d(0, 100%, 0);");
+    expect(openSurface).toContain("top: -64px;");
+    expect(openSurface).toContain("right: -48px;");
+    expect(openSurface).toContain("bottom: -56px;");
+    expect(openSurface).toContain("left: -48px;");
+    expect(openSurface).toContain("border-radius: 24px 24px 0 0;");
     expect(styles).toMatch(
       /\.zss-mobile-composer-layer\.is-open \.zss-mobile-composer-origin\s*\{[^}]*animation:\s*zss-mobile-composer-origin-spread/s,
     );

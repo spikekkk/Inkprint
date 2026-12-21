@@ -31,6 +31,11 @@ interface DailyNotesPluginRecord {
   settings?: unknown;
 }
 
+interface InternalPluginManager {
+  getPluginById?: (id: string) => unknown;
+  plugins?: Map<string, unknown> | Record<string, unknown>;
+}
+
 type DailyNotesRuntime =
   | ResolvedDailyNoteSettings
   | "disabled"
@@ -238,7 +243,7 @@ function findDailyNotesInstance(
 ): DailyNotesInstance | null {
   const plugin = inspectDailyNotesPlugin(app);
   if (!plugin || plugin.status !== "enabled") return null;
-  return asRecord(plugin.record.instance) as DailyNotesInstance | null;
+  return asRecord(plugin.record.instance);
 }
 
 function inspectDailyNotesPlugin(
@@ -250,10 +255,10 @@ function inspectDailyNotesPlugin(
     }
   | null {
   if (!app) return null;
-  const manager = asRecord(
-    (app as unknown as { internalPlugins?: unknown }).internalPlugins,
-  );
-  if (!manager) return null;
+  const manager = (app as unknown as {
+    internalPlugins?: InternalPluginManager;
+  }).internalPlugins;
+  if (!manager || typeof manager !== "object") return null;
   let plugin: unknown = null;
   if (typeof manager.getPluginById === "function") {
     plugin = manager.getPluginById(DAILY_NOTES_PLUGIN_ID);
@@ -295,8 +300,12 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 }
 
 function asFileLike(value: unknown): TFile | null {
-  const record = asRecord(value);
-  return record && typeof record.path === "string"
-    ? (record as unknown as TFile)
-    : null;
+  return isTFileLike(value) ? value : null;
+}
+
+function isTFileLike(value: unknown): value is TFile {
+  if (typeof value !== "object" || value === null || !("path" in value)) {
+    return false;
+  }
+  return typeof value.path === "string";
 }
