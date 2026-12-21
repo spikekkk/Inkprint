@@ -1,8 +1,8 @@
-import { normalizePath, setIcon, type App, type Vault } from "obsidian";
-import { parseDailyEntries } from "../domain/dailyEntry";
+import { setIcon, type App, type Vault } from "obsidian";
 import type { InkprintSettings } from "../settings/defaults";
 import { t, type TranslationKey } from "../i18n";
 import type { CheckboxService } from "../services/CheckboxService";
+import type { DailyIndex } from "../services/DailyIndex";
 import type { DailyNoteService } from "../services/DailyNoteService";
 import type { LongformService } from "../services/LongformService";
 import type { RelationIndex } from "../services/RelationIndex";
@@ -13,6 +13,7 @@ import { createPageState, type AppPage } from "./PageState";
 import { TrashModal } from "./TrashModal";
 
 export interface AppShellServices {
+  dailyIndex: DailyIndex;
   daily: DailyNoteService;
   checkboxes: CheckboxService;
   longform: LongformService;
@@ -39,6 +40,17 @@ const PAGES: Array<{ id: AppPage; labelKey: TranslationKey; icon: string }> = [
   { id: "stats", labelKey: "nav.stats", icon: "chart-no-axes-column" },
   { id: "vault", labelKey: "nav.vault", icon: "folder-tree" },
   { id: "search", labelKey: "nav.search", icon: "search" },
+];
+
+const MOBILE_DOCK_PAGES: Array<{
+  id: AppPage;
+  labelKey: TranslationKey;
+  icon: string;
+}> = [
+  { id: "journal", labelKey: "dock.journal", icon: "notebook-pen" },
+  { id: "tasks", labelKey: "dock.tasks", icon: "list-todo" },
+  { id: "stats", labelKey: "dock.stats", icon: "chart-no-axes-column" },
+  { id: "vault", labelKey: "dock.vault", icon: "folder-tree" },
 ];
 
 export class AppShell {
@@ -80,12 +92,12 @@ export class AppShell {
     const title = header.createDiv({ cls: "zss-mobile-header-title" });
     title.createEl("strong", { text: "Inkprint" });
     title.createSpan({ text: t("brand.tagline") });
-    const todayButton = header.createEl("button", {
+    const searchButton = header.createEl("button", {
       cls: "zss-icon-button",
-      attr: { type: "button", "aria-label": t("sidebar.today") },
+      attr: { type: "button", "aria-label": t("nav.search") },
     });
-    setIcon(todayButton, "plus");
-    todayButton.addEventListener("click", () => this.focusTodayComposer());
+    setIcon(searchButton, "search");
+    searchButton.addEventListener("click", () => this.setPage("search"));
 
     const body = root.createDiv({ cls: "zss-body" });
     const sidebar = body.createEl("aside", { cls: "zss-sidebar" });
@@ -126,6 +138,7 @@ export class AppShell {
     this.renderBrand(this.drawer, "drawer");
     this.renderNavigation(this.drawer);
     this.renderTrashButton(this.drawer);
+    this.renderMobileDock(root);
 
     this.unsubscribe = this.state.subscribe((page) => void this.showPage(page));
     void this.showPage(this.state.getPage());
@@ -287,23 +300,13 @@ export class AppShell {
     const dayValue = stat(t("sidebar.days"));
     const tagValue = stat(t("sidebar.tags"));
 
-    const folder = normalizePath(this.options.settings.dailyFolder);
-    const files = this.options.vault
-      .getFiles()
-      .filter((file) => file.extension === "md" && file.path.startsWith(`${folder}/`));
+    const snapshot = await this.options.services.dailyIndex.snapshot();
     const tags = new Set<string>();
-    let noteCount = 0;
-
-    for (const file of files) {
-      const entries = parseDailyEntries(await this.options.vault.cachedRead(file), {
-        dateKey: file.basename,
-        includeLegacy: this.options.settings.recognizeLegacyEntries,
-      });
-      noteCount += entries.length;
-      entries.forEach((entry) => entry.tags.forEach((tag) => tags.add(tag)));
-    }
-    noteValue.setText(String(noteCount));
-    dayValue.setText(String(files.length));
+    snapshot.entries.forEach(({ entry }) =>
+      entry.tags.forEach((tag) => tags.add(tag)),
+    );
+    noteValue.setText(String(snapshot.entries.length));
+    dayValue.setText(String(snapshot.records.length));
     tagValue.setText(String(tags.size));
   }
 
@@ -367,6 +370,35 @@ export class AppShell {
         this.setDrawerOpen(false);
       });
     }
+  }
+
+  private renderMobileDock(container: HTMLElement): void {
+    const dock = container.createDiv({
+      cls: "zss-mobile-dock",
+      attr: { role: "navigation", "aria-label": t("sidebar.mainNav") },
+    });
+    const nav = dock.createDiv({ cls: "zss-mobile-dock-nav" });
+    for (const page of MOBILE_DOCK_PAGES) {
+      const button = nav.createEl("button", {
+        cls: "zss-mobile-dock-item",
+        attr: { type: "button", "data-zss-nav": page.id },
+      });
+      const icon = button.createSpan({ cls: "zss-mobile-dock-icon" });
+      setIcon(icon, page.icon);
+      button.createSpan({ text: t(page.labelKey) });
+      button.addEventListener("click", () => this.setPage(page.id));
+    }
+
+    const create = dock.createEl("button", {
+      cls: "zss-mobile-create",
+      attr: {
+        type: "button",
+        "aria-label": t("sidebar.today"),
+        "data-tooltip": t("dock.write"),
+      },
+    });
+    setIcon(create, "plus");
+    create.addEventListener("click", () => this.focusTodayComposer());
   }
 
   private renderTrashButton(container: HTMLElement): void {

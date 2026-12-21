@@ -1,4 +1,12 @@
-import { Notice, Platform, setIcon, TFolder, type TFile } from "obsidian";
+import {
+  ButtonComponent,
+  Notice,
+  Platform,
+  setIcon,
+  TFolder,
+  type TAbstractFile,
+  type TFile,
+} from "obsidian";
 import type { FolderSummary } from "../services/VaultFolderService";
 import type { AppShell } from "./AppShell";
 import { FolderRenameModal } from "./FolderRenameModal";
@@ -105,6 +113,11 @@ export class VaultPage {
           new Notice(t("vault.renamed"));
         }).open();
       });
+      const remove = new ButtonComponent(actions)
+        .setButtonText(t("common.delete"))
+        .setDestructive()
+        .setClass("zss-text-button zss-vault-delete-button");
+      remove.onClick(() => void this.deleteEntry(summary.folder));
     }
 
     if (summary.templatePath) {
@@ -130,7 +143,8 @@ export class VaultPage {
     }
     const grid = detail.createDiv({ cls: "zss-vault-file-grid" });
     files.forEach((file) => {
-      const card = grid.createEl("button", {
+      const shell = grid.createDiv({ cls: "zss-vault-file-shell" });
+      const card = shell.createEl("button", {
         cls: "zss-vault-file-card",
         attr: { type: "button" },
       });
@@ -143,7 +157,29 @@ export class VaultPage {
         }),
       });
       card.addEventListener("click", () => void this.openFile(file));
+      const remove = new ButtonComponent(shell)
+        .setIcon("trash-2")
+        .setTooltip(t("common.delete"))
+        .setClass("zss-vault-file-delete");
+      remove.buttonEl.setAttribute("aria-label", t("common.delete"));
+      remove.onClick(() => void this.deleteEntry(file));
     });
+  }
+
+  private async deleteEntry(entry: TAbstractFile): Promise<void> {
+    try {
+      const confirmed = await this.shell.options.app.fileManager.promptForDeletion(
+        entry,
+      );
+      if (!confirmed) return;
+      await this.shell.options.app.fileManager.trashFile(entry);
+      this.renderFolders();
+      new Notice(t("vault.deleted"));
+    } catch (error) {
+      new Notice(
+        error instanceof Error ? error.message : t("vault.deleteFailed"),
+      );
+    }
   }
 
   private async createNote(folder: TFolder): Promise<void> {

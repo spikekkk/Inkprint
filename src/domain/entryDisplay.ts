@@ -1,3 +1,5 @@
+import { isImageAttachment } from "./attachments";
+
 export function stripEntryTags(body: string, tags: readonly string[]): string {
   let result = body;
   for (const tag of new Set(tags)) {
@@ -24,5 +26,7 @@ export function extractEntryImageTargets(body: string): string[] {
     const target = match[1]?.trim().replace(/^<|>$/g, "");
     if (target) targets.add(target);
   }
-  return [...targets];
+  return [...targets].filter(
+    (target) => target.startsWith("data:image/") || isImageAttachment(target),
+  );
 }

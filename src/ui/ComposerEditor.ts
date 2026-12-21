@@ -1,4 +1,9 @@
-import { Compartment, EditorState, StateField } from "@codemirror/state";
+import {
+  Compartment,
+  EditorState,
+  StateField,
+  type Text,
+} from "@codemirror/state";
 import {
   Decoration,
   EditorView,
@@ -11,6 +16,7 @@ import {
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { scanComposerImages, type ComposerImageRange } from "./composerImages";
 import { scanTaskLines, toggleTaskInDocument } from "./composerTasks";
+import { isImageAttachment } from "../domain/attachments";
 import { t } from "../i18n";
 
 const editable = new Compartment();
@@ -127,44 +133,39 @@ function fileName(path: string): string {
   return path.split("/").filter(Boolean).pop() ?? path;
 }
 
-function buildTaskDecorations(state: EditorState): DecorationSet {
-  const ranges = scanTaskLines(state.doc.toString()).map((task) => [
-    Decoration.line({
-      attributes: {
-        class: `zss-cm-task-line${task.checked ? " is-checked" : ""}`,
-      },
-    }).range(state.doc.lineAt(task.markerFrom).from),
-    Decoration.replace({
-      widget: new TaskCheckboxWidget(task.stateFrom, task.checked),
-    }).range(task.markerFrom, task.markerTo),
-  ]).flat();
-  return Decoration.set(ranges, true);
-}
-
-const taskDecorations = StateField.define<DecorationSet>({
-  create: buildTaskDecorations,
-  update: (decorations, transaction) =>
-    transaction.docChanged ? buildTaskDecorations(transaction.state) : decorations,
-  provide: (field) => EditorView.decorations.from(field),
-});
-
-function imageDecorations(
+function composerDecorations(
   resolveImage: (path: string) => string | null,
 ): StateField<DecorationSet> {
-  const build = (state: EditorState): DecorationSet =>
-    Decoration.set(
-      scanComposerImages(state.doc.toString()).flatMap((image) => {
-        const url = resolveImage(image.path);
-        return url
-          ? [
-              Decoration.replace({
-                widget: new ImagePreviewWidget(image, url),
-              }).range(image.from, image.to),
-            ]
-          : [];
-      }),
-      true,
-    );
+  const build = (state: EditorState): DecorationSet => {
+    const text = state.doc.toString();
+    const taskRanges = text.includes("[")
+      ? scanTaskLines(text).flatMap((task) => [
+          Decoration.line({
+            attributes: {
+              class: `zss-cm-task-line${task.checked ? " is-checked" : ""}`,
+            },
+          }).range(state.doc.lineAt(task.markerFrom).from),
+          Decoration.replace({
+            widget: new TaskCheckboxWidget(task.stateFrom, task.checked),
+          }).range(task.markerFrom, task.markerTo),
+        ])
+      : [];
+    const imageRanges = text.includes("![")
+      ? scanComposerImages(text)
+          .filter((image) => isImageAttachment(image.path))
+          .flatMap((image) => {
+            const url = resolveImage(image.path);
+            return url
+              ? [
+                  Decoration.replace({
+                    widget: new ImagePreviewWidget(image, url),
+                  }).range(image.from, image.to),
+                ]
+              : [];
+          })
+      : [];
+    return Decoration.set([...taskRanges, ...imageRanges], true);
+  };
 
   return StateField.define<DecorationSet>({
     create: build,
@@ -181,7 +182,7 @@ export class ComposerEditor {
     parent: HTMLElement,
     private readonly label: string,
     private readonly hint: string,
-    private readonly onChange?: (value: string) => void,
+    private readonly onChange?: (hasContent: boolean) => void,
     private readonly resolveImage: (path: string) => string | null = () => null,
   ) {
     this.view = new EditorView({
@@ -200,6 +201,10 @@ export class ComposerEditor {
 
   get selectionEnd(): number {
     return this.view.state.selection.main.to;
+  }
+
+  get hasContent(): boolean {
+    return documentHasContent(this.view.state.doc);
   }
 
   focus(): void {
@@ -250,7 +255,7 @@ export class ComposerEditor {
           EditorState.readOnly.of(false),
         ]),
         EditorView.updateListener.of((update) => {
-          if (update.docChanged) this.onChange?.(update.state.doc.toString());
+          if (update.docChanged) this.onChange?.(documentHasContent(update.state.doc));
         }),
         EditorView.lineWrapping,
         EditorView.editorAttributes.of({ class: "zss-cm-editor" }),
@@ -266,9 +271,15 @@ export class ComposerEditor {
         drawSelection(),
         keymap.of([...historyKeymap, ...defaultKeymap]),
         placeholderCompartment.of(placeholder(this.hint)),
-        taskDecorations,
-        imageDecorations(this.resolveImage),
+        composerDecorations(this.resolveImage),
       ],
     });
   }
+}
+
+function documentHasContent(doc: Text): boolean {
+  for (let lineNumber = 1; lineNumber <= doc.lines; lineNumber += 1) {
+    if (doc.line(lineNumber).text.trim()) return true;
+  }
+  return false;
 }

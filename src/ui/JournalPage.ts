@@ -11,7 +11,7 @@ import {
   extractEntryImageTargets,
   stripEntryTags,
 } from "../domain/entryDisplay";
-import { parseDailyEntries } from "../domain/dailyEntry";
+import { shouldEmbedAttachment } from "../domain/attachments";
 import { createEntryId, createRandomSuffix } from "../domain/ids";
 import type { DailyEntry } from "../domain/types";
 import { getIntlLocale, t } from "../i18n";
@@ -121,7 +121,7 @@ export class JournalPage {
       onOpenRelations: () => void this.openRelationPicker(),
       onOpenFutureTask: () => this.openFutureTaskPicker(),
       onCreateLongform: (body) => this.openLongformModal(body),
-      onInsertImage: (file) => this.insertImage(file),
+      onInsertAttachment: (file) => this.insertAttachment(file),
       resolveImage: (path) => this.resolveImagePath(path),
     });
     this.checkboxHost = container.createDiv({ cls: "zss-checkbox-section" });
@@ -139,7 +139,6 @@ export class JournalPage {
       this.renderCalendar();
     }
     await this.showSelectedDay();
-    if (layout.mode === "desktop") this.composer?.focus();
   }
 
   private async changeMonth(delta: number): Promise<void> {
@@ -163,18 +162,21 @@ export class JournalPage {
       this.monthIndex,
       this.settings.weekStartsOn,
     ).filter((day) => day.inCurrentMonth);
-    await Promise.all(
-      days.map(async (day) => {
-        if (this.entriesByDay.has(day.key)) return;
-        const markdown = await this.shell.options.services.daily.read(day.key);
-        this.entriesByDay.set(
-          day.key,
-          parseDailyEntries(markdown, {
-            dateKey: day.key,
-            includeLegacy: this.settings.recognizeLegacyEntries,
-          }),
-        );
-      }),
+    const snapshot = await this.shell.options.services.dailyIndex.snapshot();
+    const indexed = new Map<string, DailyEntry[]>();
+    snapshot.entries.forEach(({ day, entry }) => {
+      const entries = indexed.get(day) ?? [];
+      entries.push(entry);
+      indexed.set(day, entries);
+    });
+    days.forEach((day) => {
+      if (!this.entriesByDay.has(day.key)) {
+        this.entriesByDay.set(day.key, indexed.get(day.key) ?? []);
+      }
+    });
+    this.entriesByDay.set(
+      this.selectedDateKey,
+      indexed.get(this.selectedDateKey) ?? [],
     );
   }
 
@@ -324,13 +326,12 @@ export class JournalPage {
     this.composer.el.toggleAttribute("data-zss-today-composer", isToday);
 
     if (!this.entriesByDay.has(this.selectedDateKey)) {
-      const markdown = await this.shell.options.services.daily.read(this.selectedDateKey);
+      const snapshot = await this.shell.options.services.dailyIndex.snapshot();
       this.entriesByDay.set(
         this.selectedDateKey,
-        parseDailyEntries(markdown, {
-          dateKey: this.selectedDateKey,
-          includeLegacy: this.settings.recognizeLegacyEntries,
-        }),
+        snapshot.entries
+          .filter((item) => item.day === this.selectedDateKey)
+          .map((item) => item.entry),
       );
     }
     await this.shell.options.services.relations.rebuild(
@@ -492,13 +493,14 @@ export class JournalPage {
   }
 
   private async refreshEntriesAfterMutation(): Promise<void> {
-    const markdown = await this.shell.options.services.daily.read(this.selectedDateKey);
+    const dailyIndex = this.shell.options.services.dailyIndex;
+    dailyIndex.invalidateDay(this.selectedDateKey);
+    const snapshot = await dailyIndex.snapshot();
     this.entriesByDay.set(
       this.selectedDateKey,
-      parseDailyEntries(markdown, {
-        dateKey: this.selectedDateKey,
-        includeLegacy: this.settings.recognizeLegacyEntries,
-      }),
+      snapshot.entries
+        .filter((item) => item.day === this.selectedDateKey)
+        .map((item) => item.entry),
     );
     await this.shell.options.services.relations.rebuild(
       this.shell.options.vault,
@@ -527,6 +529,14 @@ export class JournalPage {
           muted: token("--text-muted", "#666666"),
           accent: token("--interactive-accent", "#5b6cff"),
           border: token("--background-modifier-border", "#dddddd"),
+        },
+        {
+          footerText: this.settings.shareFooterText,
+          qrUrl: this.settings.shareQrEnabled
+            ? this.settings.shareQrUrl
+            : undefined,
+          style: this.settings.shareCardStyle,
+          showMascot: this.settings.shareMascotEnabled,
         },
       );
       new ShareImageModal(this.shell.options.app, result.path).open();
@@ -558,36 +568,37 @@ export class JournalPage {
     const vault = this.shell.options.vault;
     const dailyFolder = normalizePath(this.settings.dailyFolder);
     const longformFolder = normalizePath(this.settings.longformFolder);
-    const files = vault
-      .getFiles()
-      .filter((file) => file.extension === "md");
     const candidates: RelationCandidate[] = [];
+    const snapshot = await this.shell.options.services.dailyIndex.snapshot();
 
-    for (const file of files) {
+    for (const { day, filePath, entry } of snapshot.entries) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || entry.source === "legacy") continue;
+      const time = entry.createdAt.match(/T(\d{2}:\d{2})/)?.[1] ?? "";
+      const excerpt = stripEntryTags(entry.body, entry.tags)
+        .replace(/\s+/g, " ")
+        .slice(0, 140);
+      const target = filePath.replace(/\.md$/i, "");
+      candidates.push({
+        title: `${day}${time ? ` · ${time}` : ""}`,
+        meta: t("relationPicker.daily"),
+        excerpt,
+        link: `[[${target}#^${entry.blockId}|${day}${time ? ` ${time}` : ""}]]`,
+        searchable: `${day}\n${entry.body}\n${entry.tags.join(" ")}`.toLocaleLowerCase(
+          "zh-CN",
+        ),
+      });
+    }
+
+    const longformFiles = vault
+      .getFiles()
+      .filter(
+        (file) =>
+          file.extension === "md" &&
+          file.path.startsWith(`${longformFolder}/`) &&
+          !file.path.startsWith(`${dailyFolder}/`),
+      );
+    for (const file of longformFiles) {
       const markdown = await vault.cachedRead(file);
-      if (file.path.startsWith(`${dailyFolder}/`)) {
-        const date = file.basename;
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) continue;
-        for (const entry of parseDailyEntries(markdown, {
-          dateKey: date,
-          includeLegacy: this.settings.recognizeLegacyEntries,
-        })) {
-          if (entry.source === "legacy") continue;
-          const time = entry.createdAt.match(/T(\d{2}:\d{2})/)?.[1] ?? "";
-          const excerpt = stripEntryTags(entry.body, entry.tags).replace(/\s+/g, " ").slice(0, 140);
-          const target = file.path.replace(/\.md$/i, "");
-          candidates.push({
-            title: `${date}${time ? ` · ${time}` : ""}`,
-            meta: t("relationPicker.daily"),
-            excerpt,
-            link: `[[${target}#^${entry.blockId}|${date}${time ? ` ${time}` : ""}]]`,
-            searchable: `${date}\n${entry.body}\n${entry.tags.join(" ")}`.toLocaleLowerCase("zh-CN"),
-          });
-        }
-        continue;
-      }
-
-      if (!file.path.startsWith(`${longformFolder}/`)) continue;
       const blockMatches = Array.from(markdown.matchAll(/^\^([A-Za-z0-9-]+)\s*$/gm));
       const blockId = blockMatches.at(-1)?.[1];
       if (!blockId) continue;
@@ -688,19 +699,21 @@ export class JournalPage {
     ).open();
   }
 
-  private async insertImage(file: File): Promise<string> {
+  private async insertAttachment(file: File): Promise<string> {
     const vault = this.shell.options.vault;
-    const folder = normalizePath("Attachments");
-    if (!vault.getAbstractFileByPath(folder)) await vault.createFolder(folder);
-    const safeName = file.name
-      .replace(/[\\/:*?"<>|#[\]^]/g, "-")
-      .replace(/\s+/g, "-")
-      .replace(/^-+|-+$/g, "");
-    const path = normalizePath(
-      `${folder}/${Date.now()}-${safeName || "image.png"}`,
+    const sourcePath = normalizePath(
+      `${this.settings.dailyFolder}/${this.selectedDateKey}.md`,
     );
-    await vault.createBinary(path, await file.arrayBuffer());
-    return `![[${path}]]`;
+    const path = await this.shell.options.app.fileManager.getAvailablePathForAttachment(
+      file.name,
+      sourcePath,
+    );
+    const attachment = await vault.createBinary(path, await file.arrayBuffer());
+    const link = this.shell.options.app.fileManager.generateMarkdownLink(
+      attachment,
+      sourcePath,
+    );
+    return shouldEmbedAttachment(attachment.path) ? `!${link}` : link;
   }
 
   private resolveImagePath(path: string): string | null {

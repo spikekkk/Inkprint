@@ -1,4 +1,4 @@
-import { Modal, type App } from "obsidian";
+import { ButtonComponent, Modal, type App } from "obsidian";
 import { t } from "../i18n";
 
 export class ShareImageModal extends Modal {
@@ -13,6 +13,10 @@ export class ShareImageModal extends Modal {
     this.modalEl.addClass("inkprint-share-modal");
     this.contentEl.empty();
     this.contentEl.createEl("h2", { text: t("share.title") });
+    this.contentEl.createEl("p", {
+      cls: "zss-share-desc",
+      text: t("share.modalDesc"),
+    });
     const preview = this.contentEl.createDiv({ cls: "zss-share-preview" });
     const image = preview.createEl("img", {
       attr: {
@@ -26,18 +30,14 @@ export class ShareImageModal extends Modal {
       text: this.imagePath,
     });
     const actions = this.contentEl.createDiv({ cls: "zss-form-actions" });
-    const open = actions.createEl("button", {
-      text: t("share.open"),
-      attr: { type: "button" },
-    });
-    open.addEventListener("click", () => {
-      void this.app.workspace.openLinkText(this.imagePath, "", true);
-      this.close();
-    });
-    const close = actions.createEl("button", {
-      text: t("common.close"),
-      attr: { type: "button" },
-    });
-    close.addEventListener("click", () => this.close());
+    new ButtonComponent(actions)
+      .setButtonText(t("share.open"))
+      .onClick(() => {
+        void this.app.workspace.openLinkText(this.imagePath, "", true);
+        this.close();
+      });
+    new ButtonComponent(actions)
+      .setButtonText(t("common.close"))
+      .onClick(() => this.close());
   }
 }

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Inkprint Mobile · 未来待办</title>
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="inkprint-mobile-preview.css">
+</head>
+<body class="theme-dark">
+  <div class="inkprint-view">
+    <div class="zss-app">
+      <header class="zss-mobile-header">
+        <button class="zss-icon-button" aria-label="菜单">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <div class="zss-mobile-header-title">
+          <strong>Inkprint</strong>
+          <span>我写的才是我的。</span>
+        </div>
+        <button class="zss-icon-button" aria-label="搜索">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+        </button>
+      </header>
+
+      <div class="zss-body">
+        <aside class="zss-sidebar"></aside>
+        <main class="zss-page-host">
+          <section class="zss-page" data-zss-page="tasks">
+            <div class="zss-page-heading">
+              <div>
+                <h1>未来待办</h1>
+                <span>写下要做的事，到那天重新出现。</span>
+              </div>
+              <button class="zss-primary-button">＋ 新建</button>
+            </div>
+
+            <div class="zss-task-results">
+              <section class="zss-task-overview">
+                <div class="zss-task-overview-head">
+                  <div class="zss-task-overview-title"><strong>概览</strong><span>4 件</span></div>
+                  <div class="zss-task-range">
+                    <button class="is-active">周</button><button>月</button><button>全部</button>
+                  </div>
+                </div>
+                <div class="zss-task-metrics">
+                  <div class="zss-task-metric"><strong>4</strong><span>待完成</span></div>
+                  <div class="zss-task-metric"><strong>1</strong><span>今天</span></div>
+                  <div class="zss-task-metric"><strong>25%</strong><span>完成率</span></div>
+                </div>
+                <div class="zss-task-progress">
+                  <div class="zss-task-progress-track"><span style="--zss-progress:25%"></span></div>
+                </div>
+                <div class="zss-task-overview-foot">
+                  <span>已完成 1</span><span>有日期 3</span><span>无逾期</span>
+                </div>
+              </section>
+
+              <section class="zss-task-group">
+                <div class="zss-section-title"><strong>按日期安排</strong><span>3 件</span></div>
+                <label class="zss-task-row">
+                  <input type="checkbox">
+                  <span class="zss-task-copy"><span>整理读书笔记</span><small>安排于今天 · 记录于 12 月 18 日</small></span>
+                  <span class="zss-task-date">今天</span>
+                </label>
+                <label class="zss-task-row">
+                  <input type="checkbox">
+                  <span class="zss-task-copy"><span>给房间换一束花</span><small>安排于 2026-12-23 · 记录于 12 月 19 日</small></span>
+                  <span class="zss-task-date">12-23</span>
+                </label>
+                <label class="zss-task-row">
+                  <input type="checkbox">
+                  <span class="zss-task-copy"><span>把长文初稿写完</span><small>安排于 2026-12-29 · 记录于 12 月 20 日</small></span>
+                  <span class="zss-task-date">12-29</span>
+                </label>
+              </section>
+
+              <section class="zss-task-group">
+                <div class="zss-section-title"><strong>普通待办</strong><span>1 件</span></div>
+                <label class="zss-task-row">
+                  <input type="checkbox">
+                  <span class="zss-task-copy"><span>整理书桌</span><small>记录于 2026-11-20</small></span>
+                </label>
+              </section>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <div class="zss-mobile-dock">
+        <div class="zss-mobile-dock-nav">
+          <button class="zss-mobile-dock-item">
+            <span class="zss-mobile-dock-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 4h10l2 2v14H6zM9 9h6M9 13h6"/></svg></span>
+            <span>今日</span>
+          </button>
+          <button class="zss-mobile-dock-item is-active">
+            <span class="zss-mobile-dock-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 7h14M5 12h14M5 17h14"/><path d="m8 7 1.5 1.5L12 6"/></svg></span>
+            <span>待办</span>
+          </button>
+          <button class="zss-mobile-dock-item">
+            <span class="zss-mobile-dock-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 19V9M12 19V5M18 19v-7"/></svg></span>
+            <span>统计</span>
+          </button>
+          <button class="zss-mobile-dock-item">
+            <span class="zss-mobile-dock-icon"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3.5 7.5h6l2 2h9v9h-17z"/></svg></span>
+            <span>文件</span>
+          </button>
+        </div>
+        <button class="zss-mobile-create" aria-label="新建记录">
+          <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,80 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const styles = readFileSync(resolve(process.cwd(), "styles.css"), "utf8");
+
+describe("Craft content and Liquid Glass control layers", () => {
+  it("defines theme-aware translucent surface tokens", () => {
+    expect(styles).toMatch(
+      /--zss-glass-filter:\s*blur\(24px\)\s+saturate\(1\.45\)/,
+    );
+    expect(styles).toMatch(
+      /\.theme-dark\s+\.inkprint-view\s*\{[^}]*--zss-glass-fill:\s*color-mix\([^;]+transparent\)/s,
+    );
+    expect(styles).toMatch(
+      /\.theme-light\s+\.inkprint-view\s*\{[^}]*--zss-glass-highlight:\s*rgb\(255 255 255 \/ 58%\)/s,
+    );
+  });
+
+  it("turns the journal composer into a solid paper surface with progressive controls", () => {
+    const composer =
+      styles.match(
+        /\.zss-page\[data-zss-page="journal"\]\s+\.zss-composer\s*\{([^}]*)\}/s,
+      )?.[1] ?? "";
+    const tagRow = styles.match(/\.zss-composer-tag-row\s*\{([^}]*)\}/s)?.[1] ?? "";
+    const tools = styles.match(/\.zss-composer-tools\s*\{([^}]*)\}/s)?.[1] ?? "";
+
+    expect(composer).toContain("border-radius: 22px;");
+    expect(composer).toContain("backdrop-filter: none;");
+    expect(tagRow).toContain("max-height: 0;");
+    expect(tagRow).toContain("visibility: hidden;");
+    expect(tools).toContain("max-height: 0;");
+    expect(tools).toContain("visibility: hidden;");
+    expect(styles).toMatch(
+      /\.zss-composer:focus-within\s+\.zss-composer-tag-row,[\s\S]*?\.zss-composer:not\(\[data-empty\]\)\s+\.zss-composer-tag-row\s*\{[^}]*max-height:\s*52px;[^}]*visibility:\s*visible;/s,
+    );
+    expect(styles).toMatch(
+      /\.zss-composer:focus-within\s+\.zss-composer-tools,[\s\S]*?\.zss-composer:not\(\[data-empty\]\)\s+\.zss-composer-tools\s*\{[^}]*max-height:\s*48px;[^}]*visibility:\s*visible;/s,
+    );
+  });
+
+  it("renders journal entries as a colorful paper stream instead of a timeline", () => {
+    const entry = styles.match(/\.zss-entry\s*\{([^}]*)\}/s)?.[1] ?? "";
+    expect(entry).toContain("border-radius: 18px;");
+    expect(entry).toContain("--zss-entry-color: var(--interactive-accent);");
+    expect(entry).not.toContain("backdrop-filter");
+    expect(styles).toMatch(/\.zss-entry:nth-child\(6n \+ 3\)\s*\{[^}]*--color-blue/s);
+    expect(styles).toMatch(/\.zss-entry::before\s*\{[^}]*display:\s*none;/s);
+    expect(styles).toMatch(/\.zss-entry::after\s*\{[^}]*display:\s*none;/s);
+  });
+
+  it("uses a floating glass mobile dock with one tinted create action", () => {
+    expect(styles).toMatch(
+      /\.zss-mobile-dock-nav\s*\{[^}]*border-radius:\s*999px;[^}]*backdrop-filter:\s*blur\(28px\)\s+saturate\(1\.5\);/s,
+    );
+    expect(styles).toMatch(
+      /\.zss-mobile-create\s*\{[^}]*border-radius:\s*50%;[^}]*background-image:\s*var\(--zss-glass-action-sheen\);/s,
+    );
+    expect(styles).toMatch(/\.zss-send-button\s*\{[^}]*border-radius:\s*999px;/s);
+  });
+
+  it("can disable the glass treatment through user and system preferences", () => {
+    expect(styles).toMatch(
+      /@media \(prefers-reduced-transparency: reduce\)\s*\{\s*\.inkprint-view\s*\{[^}]*--zss-glass-filter:\s*none;/s,
+    );
+    expect(styles).toMatch(
+      /\.zss-app\.is-reduce-transparency\s*\{[^}]*--zss-glass-filter:\s*none;/s,
+    );
+    expect(styles).toMatch(
+      /\.zss-mobile-dock-nav\s*\{[^}]*background:\s*var\(--background-secondary\);[^}]*backdrop-filter:\s*none;/s,
+    );
+    expect(styles).toMatch(
+      /\.zss-mobile-create\s*\{[^}]*background-image:\s*none;[^}]*backdrop-filter:\s*none;/s,
+    );
+    expect(styles).toMatch(/@media \(prefers-contrast: more\)\s*\{/);
+    expect(styles).toMatch(
+      /@media \(prefers-reduced-motion: reduce\)[\s\S]*?button\.zss-tool-button:active:not\(:disabled\),[\s\S]*?transform:\s*none;/s,
+    );
+  });
+});

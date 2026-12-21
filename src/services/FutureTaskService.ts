@@ -1,5 +1,9 @@
 import { normalizePath, type Vault } from "obsidian";
 import { parseDailyEntries } from "../domain/dailyEntry";
+import { extractFutureTaskDates } from "../domain/taskDates";
+import type { DailyIndex } from "./DailyIndex";
+
+export { extractFutureTaskDates } from "../domain/taskDates";
 
 export interface FutureTaskItem {
   sourceDate: string;
@@ -12,10 +16,18 @@ export interface FutureTaskItem {
 export class FutureTaskService {
   constructor(
     private readonly vault: Vault,
-    private readonly config: { dailyFolder: string; recognizeLegacyEntries?: boolean },
+    private readonly config: {
+      dailyFolder: string;
+      recognizeLegacyEntries?: boolean;
+      index?: DailyIndex;
+    },
   ) {}
 
   async listForDate(targetDate: string): Promise<FutureTaskItem[]> {
+    if (this.config.index) {
+      const snapshot = await this.config.index.snapshot();
+      return [...(snapshot.futureByDate.get(targetDate) ?? [])];
+    }
     const folder = normalizePath(this.config.dailyFolder);
     const files = this.vault
       .getFiles()
@@ -40,22 +52,4 @@ export class FutureTaskService {
     }
     return items.sort((first, second) => second.createdAt.localeCompare(first.createdAt));
   }
-}
-
-export function extractFutureTaskDates(text: string): string[] {
-  const dates = new Set<string>();
-  for (const match of text.matchAll(/@(\d{4}-\d{2}-\d{2})\b/g)) {
-    const date = match[1];
-    const parsed = new Date(`${date}T12:00:00`);
-    if (!Number.isNaN(parsed.getTime()) && isoDate(parsed) === date) dates.add(date);
-  }
-  return [...dates];
-}
-
-function isoDate(date: Date): string {
-  return [
-    date.getFullYear(),
-    String(date.getMonth() + 1).padStart(2, "0"),
-    String(date.getDate()).padStart(2, "0"),
-  ].join("-");
 }

@@ -35,4 +35,25 @@ describe("settings", () => {
       composerTags: ["How-I-feel", "Note-to-tomorrow", "Moment-to-remember"],
     });
   });
+
+  it("normalizes share card customization", () => {
+    expect(
+      normalizeSettings({
+        shareFooterText: "  写给未来的自己  ",
+        shareQrEnabled: false,
+        shareQrUrl: "  https://obsidian.md/plugins?id=inkprint  ",
+        shareCardStyle: "minimal",
+        shareMascotEnabled: false,
+      }),
+    ).toMatchObject({
+      shareFooterText: "写给未来的自己",
+      shareQrEnabled: false,
+      shareQrUrl: "https://obsidian.md/plugins?id=inkprint",
+      shareCardStyle: "minimal",
+      shareMascotEnabled: false,
+    });
+    expect(normalizeSettings({ shareCardStyle: "invalid" }).shareCardStyle).toBe(
+      "playful",
+    );
+  });
 });

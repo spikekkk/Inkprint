@@ -24,4 +24,10 @@ describe("stripEntryTags", () => {
       ),
     ).toEqual(["Attachments/a.png", "https://example.com/b.jpg"]);
   });
+
+  it("does not treat embedded PDFs or audio as calendar images", () => {
+    expect(
+      extractEntryImageTargets("![[Attachments/paper.pdf]] ![[Attachments/voice.mp3]]"),
+    ).toEqual([]);
+  });
 });

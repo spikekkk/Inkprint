@@ -3,6 +3,7 @@ import { VIEW_TYPE_INKPRINT } from "../constants";
 import { setLanguage } from "../i18n";
 import type { SettingsStore } from "../services/SettingsStore";
 import { CheckboxService } from "../services/CheckboxService";
+import { DailyIndex } from "../services/DailyIndex";
 import { DailyNoteService } from "../services/DailyNoteService";
 import { LongformService } from "../services/LongformService";
 import { RelationIndex } from "../services/RelationIndex";
@@ -22,6 +23,7 @@ export { VIEW_TYPE_INKPRINT } from "../constants";
 export class InkprintView extends ItemView {
   private shell: AppShell | null = null;
   private journal: JournalPage | null = null;
+  private dailyIndex: DailyIndex | null = null;
 
   constructor(
     leaf: WorkspaceLeaf,
@@ -47,9 +49,16 @@ export class InkprintView extends ItemView {
     this.journal = null;
     this.shell?.dispose();
     this.shell = null;
+    this.dailyIndex?.dispose();
+    this.dailyIndex = null;
     this.contentEl.empty();
     const settings = await this.settingsStore.load();
     setLanguage(settings.language);
+    const dailyIndex = new DailyIndex(this.app.vault, {
+      dailyFolder: settings.dailyFolder,
+      recognizeLegacyEntries: settings.recognizeLegacyEntries,
+    });
+    this.dailyIndex = dailyIndex;
     const daily = new DailyNoteService(this.app.vault, settings);
     this.shell = new AppShell({
       app: this.app,
@@ -57,11 +66,24 @@ export class InkprintView extends ItemView {
       container: this.contentEl,
       settings,
       services: {
+        dailyIndex,
         daily,
-        checkboxes: new CheckboxService(this.app.vault, settings),
-        stats: new StatsService(this.app.vault, settings),
-        relations: new RelationIndex([]),
-        futureTasks: new FutureTaskService(this.app.vault, settings),
+        checkboxes: new CheckboxService(this.app.vault, {
+          dailyFolder: settings.dailyFolder,
+          dailyHeading: settings.dailyHeading,
+          index: dailyIndex,
+        }),
+        stats: new StatsService(this.app.vault, {
+          dailyFolder: settings.dailyFolder,
+          recognizeLegacyEntries: settings.recognizeLegacyEntries,
+          index: dailyIndex,
+        }),
+        relations: new RelationIndex([], dailyIndex),
+        futureTasks: new FutureTaskService(this.app.vault, {
+          dailyFolder: settings.dailyFolder,
+          recognizeLegacyEntries: settings.recognizeLegacyEntries,
+          index: dailyIndex,
+        }),
         folders: new VaultFolderService(this.app),
         longform: new LongformService(this.app.vault, {
           longformFolder: settings.longformFolder,
@@ -89,6 +111,8 @@ export class InkprintView extends ItemView {
     this.journal = null;
     this.shell?.dispose();
     this.shell = null;
+    this.dailyIndex?.dispose();
+    this.dailyIndex = null;
   }
 
   async refresh(): Promise<void> {

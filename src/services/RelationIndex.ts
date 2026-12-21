@@ -2,6 +2,7 @@ import { normalizePath, type Vault } from "obsidian";
 import { parseDailyEntries } from "../domain/dailyEntry";
 import { extractRelationTargets } from "../domain/references";
 import type { RelationTarget } from "../domain/types";
+import type { DailyIndex } from "./DailyIndex";
 
 export interface RelationSource {
   day: string;
@@ -19,7 +20,17 @@ export class RelationIndex {
   private readonly outgoing = new Map<string, RelationTarget[]>();
   private readonly sources = new Map<string, RelationSource>();
 
-  constructor(sources: readonly RelationSource[]) {
+  constructor(
+    sources: readonly RelationSource[],
+    private readonly dailyIndex?: DailyIndex,
+  ) {
+    this.replace(sources);
+  }
+
+  private replace(sources: readonly RelationSource[]): void {
+    this.referrers.clear();
+    this.outgoing.clear();
+    this.sources.clear();
     for (const source of sources) {
       this.sources.set(source.entryId, source);
       const targets = extractRelationTargets(source.text);
@@ -50,6 +61,18 @@ export class RelationIndex {
     dailyFolder: string,
     recognizeLegacyEntries = true,
   ): Promise<void> {
+    if (this.dailyIndex) {
+      const snapshot = await this.dailyIndex.snapshot();
+      this.replace(
+        snapshot.entries.map(({ day, entry }) => ({
+          day,
+          entryId: entry.entryId,
+          createdAt: entry.createdAt,
+          text: entry.body,
+        })),
+      );
+      return;
+    }
     const folder = normalizePath(dailyFolder);
     const files = vault
       .getFiles()
@@ -71,13 +94,7 @@ export class RelationIndex {
         });
       }
     }
-    const rebuilt = new RelationIndex(sources);
-    this.referrers.clear();
-    rebuilt.referrers.forEach((items, key) => this.referrers.set(key, items));
-    this.outgoing.clear();
-    rebuilt.outgoing.forEach((targets, key) => this.outgoing.set(key, [...targets]));
-    this.sources.clear();
-    rebuilt.sources.forEach((source, key) => this.sources.set(key, { ...source }));
+    this.replace(sources);
   }
 }
 

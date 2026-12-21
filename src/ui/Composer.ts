@@ -10,7 +10,7 @@ export interface ComposerOptions {
   onOpenRelations(): void;
   onOpenFutureTask(): void;
   onCreateLongform(body: string): void;
-  onInsertImage(file: File): Promise<string>;
+  onInsertAttachment(file: File): Promise<string>;
   resolveImage?(path: string): string | null;
 }
 
@@ -27,6 +27,7 @@ export class Composer {
   private editable = true;
   private editingEntryId: string | null = null;
   private resizeObserver: ResizeObserver | null = null;
+  private lastToolbarWidth = -1;
 
   constructor(parent: HTMLElement, private readonly options: ComposerOptions) {
     this.el = parent.createEl("section", {
@@ -39,7 +40,7 @@ export class Composer {
       editorHost,
       t("composer.writeLabel"),
       t("composer.writePlaceholder"),
-      (value) => this.updateAvailability(value),
+      (hasContent) => this.updateAvailability(hasContent),
       this.options.resolveImage,
     );
     this.el.addEventListener("pointerdown", (event) => {
@@ -84,7 +85,12 @@ export class Composer {
       this.createTool(tools, "link-2", t("composer.relate"), () =>
         this.options.onOpenRelations(),
       ),
-      this.createTool(tools, "image", t("composer.image"), () => this.chooseImage()),
+      this.createTool(
+        tools,
+        "paperclip",
+        t("composer.attachment"),
+        () => this.chooseAttachment(),
+      ),
       this.createTool(tools, "list-todo", t("composer.futureTask"), () =>
         this.options.onOpenFutureTask(),
       ),
@@ -123,7 +129,7 @@ export class Composer {
       text: this.defaultSaveLabel(),
     });
     this.saveButton.addEventListener("click", () => void this.save());
-    this.updateAvailability("");
+    this.updateAvailability(false);
     this.observeToolbar();
   }
 
@@ -163,7 +169,7 @@ export class Composer {
     this.saveButton.setAttribute("aria-label", t("composer.saveChanges"));
     this.editor.reset(body);
     this.editor.setPlaceholder(t("composer.editPlaceholder"));
-    this.updateAvailability(body);
+    this.updateAvailability(this.editor.hasContent);
   }
 
   cancelEdit(clearEditor = true): void {
@@ -174,7 +180,7 @@ export class Composer {
     this.editor.setPlaceholder(t("composer.writePlaceholder"));
     if (clearEditor) {
       this.editor.reset();
-      this.updateAvailability("");
+      this.updateAvailability(false);
     }
   }
 
@@ -194,7 +200,7 @@ export class Composer {
       : state === "曾经"
         ? t("composer.pastPlaceholder")
         : t("composer.futurePlaceholder"));
-    this.updateAvailability(this.editor.value);
+    this.updateAvailability(this.editor.hasContent);
   }
 
   private async save(): Promise<void> {
@@ -217,7 +223,7 @@ export class Composer {
     } catch (error) {
       new Notice(error instanceof Error ? error.message : t("composer.saveFailed"));
     } finally {
-      this.updateAvailability(this.editor.value);
+      this.updateAvailability(this.editor.hasContent);
       this.focusSoon();
     }
   }
@@ -251,7 +257,12 @@ export class Composer {
 
   private observeToolbar(): void {
     if (typeof ResizeObserver !== "undefined") {
-      this.resizeObserver = new ResizeObserver(() => this.refreshToolbarOverflow());
+      this.resizeObserver = new ResizeObserver((entries) => {
+        const width = entries[0]?.contentRect.width ?? 0;
+        if (width === this.lastToolbarWidth) return;
+        this.lastToolbarWidth = width;
+        this.refreshToolbarOverflow();
+      });
       this.resizeObserver.observe(this.toolbar);
     }
     window.addEventListener("resize", this.scheduleToolbarRefresh);
@@ -290,18 +301,26 @@ export class Composer {
     menu.showAtMouseEvent(event);
   }
 
-  private chooseImage(): void {
+  private chooseAttachment(): void {
     const fileInput = document.createElement("input");
     fileInput.type = "file";
-    fileInput.accept = "image/*";
+    fileInput.multiple = true;
     fileInput.addEventListener("change", () => {
-      const file = fileInput.files?.[0];
-      if (!file) return;
-      void this.options
-        .onInsertImage(file)
-        .then((markdown) => this.insertText(markdown))
+      const files = Array.from(fileInput.files ?? []);
+      if (!files.length) return;
+      void (async () => {
+        const markdown: string[] = [];
+        for (const file of files) {
+          markdown.push(await this.options.onInsertAttachment(file));
+        }
+        this.insertText(markdown.join("\n"));
+      })()
         .catch((error) => {
-          new Notice(error instanceof Error ? error.message : t("journal.imageInsertFailed"));
+          new Notice(
+            error instanceof Error
+              ? error.message
+              : t("composer.attachmentInsertFailed"),
+          );
         });
     });
     fileInput.click();
@@ -327,8 +346,7 @@ export class Composer {
     }, 0);
   }
 
-  private updateAvailability(value: string): void {
-    const hasContent = value.trim().length > 0;
+  private updateAvailability(hasContent: boolean): void {
     this.el.toggleAttribute("data-empty", !hasContent);
     this.saveButton.disabled = !this.editable || !hasContent;
   }

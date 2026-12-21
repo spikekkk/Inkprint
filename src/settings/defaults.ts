@@ -1,5 +1,7 @@
 import { getIntlLocale } from "../i18n";
 
+export type ShareCardStyle = "playful" | "minimal" | "clean";
+
 export interface InkprintSettings {
   language: "auto" | "zh" | "en";
   dailyFolder: string;
@@ -13,7 +15,14 @@ export interface InkprintSettings {
   reduceTransparency: boolean;
   recognizeLegacyEntries: boolean;
   composerTags: string[];
+  shareFooterText: string;
+  shareQrEnabled: boolean;
+  shareQrUrl: string;
+  shareCardStyle: ShareCardStyle;
+  shareMascotEnabled: boolean;
 }
+
+export const DEFAULT_SHARE_QR_URL = "https://github.com/spikekkk/Inkprint";
 
 export const DEFAULT_COMPOSER_TAGS = [
   "此刻的心情",
@@ -40,6 +49,11 @@ export const DEFAULT_SETTINGS: InkprintSettings = {
   reduceTransparency: false,
   recognizeLegacyEntries: true,
   composerTags: defaultComposerTags(),
+  shareFooterText: "",
+  shareQrEnabled: true,
+  shareQrUrl: DEFAULT_SHARE_QR_URL,
+  shareCardStyle: "playful",
+  shareMascotEnabled: true,
 };
 
 export function normalizeSettings(value: unknown): InkprintSettings {
@@ -84,6 +98,26 @@ export function normalizeSettings(value: unknown): InkprintSettings {
         ? source.recognizeLegacyEntries
         : DEFAULT_SETTINGS.recognizeLegacyEntries,
     composerTags: normalizeComposerTags(source.composerTags, useEnglish),
+    shareFooterText:
+      typeof source.shareFooterText === "string"
+        ? source.shareFooterText.trim().slice(0, 120)
+        : "",
+    shareQrEnabled:
+      typeof source.shareQrEnabled === "boolean"
+        ? source.shareQrEnabled
+        : DEFAULT_SETTINGS.shareQrEnabled,
+    shareQrUrl: nonEmptyString(source.shareQrUrl, DEFAULT_SHARE_QR_URL).slice(
+      0,
+      512,
+    ),
+    shareCardStyle:
+      source.shareCardStyle === "minimal" || source.shareCardStyle === "clean"
+        ? source.shareCardStyle
+        : "playful",
+    shareMascotEnabled:
+      typeof source.shareMascotEnabled === "boolean"
+        ? source.shareMascotEnabled
+        : DEFAULT_SETTINGS.shareMascotEnabled,
   };
 }
 

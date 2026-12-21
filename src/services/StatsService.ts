@@ -1,6 +1,7 @@
 import { normalizePath, type Vault } from "obsidian";
 import { parseDailyEntries } from "../domain/dailyEntry";
 import { getIntlLocale } from "../i18n";
+import type { DailyIndex } from "./DailyIndex";
 
 export type StatsPeriod = "week" | "month" | "year";
 
@@ -28,10 +29,21 @@ export interface StatsBar {
 export class StatsService {
   constructor(
     private readonly vault: Vault,
-    private readonly config: { dailyFolder: string; recognizeLegacyEntries?: boolean },
+    private readonly config: {
+      dailyFolder: string;
+      recognizeLegacyEntries?: boolean;
+      index?: DailyIndex;
+    },
   ) {}
 
   async load(): Promise<StatsEntry[]> {
+    if (this.config.index) {
+      return (await this.config.index.snapshot()).stats.map((entry) => ({
+        date: entry.date,
+        body: entry.body,
+        tags: [...entry.tags],
+      }));
+    }
     const folder = normalizePath(this.config.dailyFolder);
     const files = this.vault
       .getFiles()

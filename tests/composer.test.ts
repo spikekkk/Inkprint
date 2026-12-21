@@ -12,7 +12,7 @@ describe("Composer", () => {
       onOpenRelations: vi.fn(),
       onOpenFutureTask: vi.fn(),
       onCreateLongform: vi.fn(),
-      onInsertImage: vi.fn(),
+      onInsertAttachment: vi.fn(),
     });
 
     const labels = Array.from(
@@ -23,7 +23,7 @@ describe("Composer", () => {
     expect(labels).toEqual([
       "标签",
       "关联",
-      "图片",
+      "附件",
       "未来待办",
       "创建长文",
     ]);
@@ -38,7 +38,7 @@ describe("Composer", () => {
       onOpenRelations: vi.fn(),
       onOpenFutureTask: vi.fn(),
       onCreateLongform: vi.fn(),
-      onInsertImage: vi.fn(),
+      onInsertAttachment: vi.fn(),
     });
 
     composer.insertTask();
@@ -60,7 +60,7 @@ describe("Composer", () => {
       onOpenRelations: vi.fn(),
       onOpenFutureTask: vi.fn(),
       onCreateLongform: vi.fn(),
-      onInsertImage: vi.fn(),
+      onInsertAttachment: vi.fn(),
     });
     const save = host.querySelector<HTMLButtonElement>('[aria-label="收进今天"]');
     expect(save?.disabled).toBe(true);
@@ -78,7 +78,7 @@ describe("Composer", () => {
       onOpenRelations: vi.fn(),
       onOpenFutureTask: vi.fn(),
       onCreateLongform: vi.fn(),
-      onInsertImage: vi.fn(),
+      onInsertAttachment: vi.fn(),
       resolveImage: (path) => `app://vault/${path}`,
     });
 
@@ -104,7 +104,7 @@ describe("Composer", () => {
       onOpenRelations: vi.fn(),
       onOpenFutureTask: vi.fn(),
       onCreateLongform: vi.fn(),
-      onInsertImage: vi.fn(),
+      onInsertAttachment: vi.fn(),
     });
     composer.insertText("回车发送");
     const input = host.querySelector<HTMLElement>(".cm-content")!;
@@ -130,7 +130,7 @@ describe("Composer", () => {
       onOpenRelations: vi.fn(),
       onOpenFutureTask: vi.fn(),
       onCreateLongform: vi.fn(),
-      onInsertImage: vi.fn(),
+      onInsertAttachment: vi.fn(),
     });
     composer.beginEdit("entry-old", "原来的记录");
     const save = host.querySelector<HTMLButtonElement>('[aria-label="保存修改"]');

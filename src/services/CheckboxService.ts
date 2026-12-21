@@ -1,5 +1,6 @@
 import { normalizePath, type TFile, type Vault } from "obsidian";
 import { t } from "../i18n";
+import type { DailyIndex } from "./DailyIndex";
 
 export interface DailyCheckbox {
   lineIndex: number;
@@ -16,16 +17,31 @@ export interface CheckboxCandidate extends DailyCheckbox {
 export class CheckboxService {
   constructor(
     private readonly vault: Vault,
-    private readonly config: { dailyFolder: string; dailyHeading: string },
+    private readonly config: {
+      dailyFolder: string;
+      dailyHeading: string;
+      index?: DailyIndex;
+    },
   ) {}
 
   async listForDay(dateKey: string): Promise<DailyCheckbox[]> {
+    if (this.config.index) {
+      const record = (await this.config.index.snapshot()).records.find(
+        (item) => item.day === dateKey,
+      );
+      return record ? record.checkboxes.map((item) => ({ ...item })) : [];
+    }
     const file = this.getFile(dateKey);
     if (!file) return [];
     return extractDailyCheckboxes(await this.vault.cachedRead(file));
   }
 
   async listSources(): Promise<CheckboxCandidate[]> {
+    if (this.config.index) {
+      return (await this.config.index.snapshot()).checkboxes
+        .map((item) => ({ ...item }))
+        .sort((first, second) => second.date.localeCompare(first.date));
+    }
     const folder = normalizePath(this.config.dailyFolder);
     const files = this.vault
       .getFiles()
@@ -54,6 +70,7 @@ export class CheckboxService {
     );
     const block = `${this.config.dailyHeading ? `\n${this.config.dailyHeading}\n\n` : "\n"}${lines.join("\n")}\n`;
     await this.vault.append(file, block);
+    this.config.index?.invalidateDay(dateKey);
   }
 
   async setChecked(
@@ -73,6 +90,7 @@ export class CheckboxService {
       );
       return lines.join("\n");
     });
+    this.config.index?.invalidateDay(dateKey);
   }
 
   private getFile(dateKey: string): TFile | null {

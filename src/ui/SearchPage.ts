@@ -1,15 +1,25 @@
-import { normalizePath, Notice, type App } from "obsidian";
-import { parseDailyEntries } from "../domain/dailyEntry";
+import {
+  SearchComponent,
+  normalizePath,
+  prepareSimpleSearch,
+  sortSearchResults,
+  type SearchResult as ObsidianSearchResult,
+  type SearchResultContainer,
+} from "obsidian";
 import { t } from "../i18n";
 import type { AppShell } from "./AppShell";
 
-interface SearchResult {
+interface SearchSource {
   path: string;
   title: string;
   excerpt: string;
   searchable: string;
   blockId?: string;
   legacy?: boolean;
+}
+
+interface RankedSearchResult extends SearchSource, SearchResultContainer {
+  match: ObsidianSearchResult;
 }
 
 export class SearchPage {
@@ -21,36 +31,26 @@ export class SearchPage {
     const copy = head.createDiv();
     copy.createEl("h1", { text: t("search.title") });
     copy.createSpan({ text: t("search.desc") });
-    const global = head.createEl("button", {
-      cls: "zss-text-button",
-      text: t("search.global"),
-      attr: { type: "button" },
-    });
-    global.addEventListener("click", () => {
-      const app = this.shell.options.app as App & {
-        commands: { executeCommandById(id: string): boolean };
-      };
-      if (!app.commands.executeCommandById("global-search:open")) {
-        new Notice(t("search.globalMissing"));
-      }
-    });
 
-    const field = container.createEl("label", { cls: "zss-search-field" });
-    const input = field.createEl("input", {
-      attr: {
-        type: "search",
-        placeholder: t("search.placeholder"),
-        "aria-label": t("search.aria"),
-      },
-    });
+    const field = container.createDiv({ cls: "zss-search-field" });
+    const search = new SearchComponent(field);
+    search.setPlaceholder(t("search.placeholder"));
+    search.inputEl.setAttribute("aria-label", t("search.aria"));
     const results = container.createDiv({ cls: "zss-search-results" });
     const sources = await this.collectSources();
-    const draw = () => {
-      const query = input.value.trim().toLocaleLowerCase("zh-CN");
+    const draw = (value: string) => {
+      const query = value.trim();
+      const searchText = query ? prepareSimpleSearch(query) : null;
+      const ranked: RankedSearchResult[] = [];
+      sources.forEach((source) => {
+        const match = searchText
+          ? searchText(source.searchable)
+          : { score: 0, matches: [] };
+        if (match) ranked.push({ ...source, match });
+      });
+      if (query) sortSearchResults(ranked);
       results.empty();
-      const matches = sources
-        .filter((source) => !query || source.searchable.includes(query))
-        .slice(0, 40);
+      const matches = ranked.slice(0, 40);
       if (!matches.length) {
         results.createDiv({ cls: "zss-empty", text: t("empty.search") });
         return;
@@ -73,58 +73,53 @@ export class SearchPage {
         });
       });
     };
-    input.addEventListener("input", draw);
-    draw();
+    search.onChange((value) => draw(value));
+    draw("");
   }
 
-  private async collectSources(): Promise<SearchResult[]> {
+  private async collectSources(): Promise<SearchSource[]> {
     const vault = this.shell.options.vault;
     const settings = this.shell.options.settings;
     const dailyFolder = normalizePath(settings.dailyFolder);
     const longformFolder = normalizePath(settings.longformFolder);
-    const files = vault
+    const results: SearchSource[] = [];
+    const snapshot = await this.shell.options.services.dailyIndex.snapshot();
+    for (const { day, filePath, entry } of snapshot.entries) {
+      results.push({
+        path: filePath,
+        blockId: entry.blockId,
+        legacy: entry.source === "legacy",
+        title: `${day} · ${entry.createdAt.match(/T(\d{2}:\d{2})/)?.[1] ?? ""}`,
+        excerpt: entry.body.slice(0, 180),
+        searchable: `${day}\n${entry.body}\n${entry.tags.join(" ")}`.toLocaleLowerCase(
+          "zh-CN",
+        ),
+      });
+    }
+
+    const longformFiles = vault
       .getFiles()
       .filter(
         (file) =>
           file.extension === "md" &&
-          (file.path.startsWith(`${dailyFolder}/`) ||
-            file.path.startsWith(`${longformFolder}/`)),
+          file.path.startsWith(`${longformFolder}/`) &&
+          !file.path.startsWith(`${dailyFolder}/`),
       );
-    const results: SearchResult[] = [];
-
-    for (const file of files) {
+    for (const file of longformFiles) {
       const markdown = await vault.cachedRead(file);
-      if (file.path.startsWith(`${dailyFolder}/`)) {
-        for (const entry of parseDailyEntries(markdown, {
-          dateKey: file.basename,
-          includeLegacy: settings.recognizeLegacyEntries,
-        })) {
-          results.push({
-            path: file.path,
-            blockId: entry.blockId,
-            legacy: entry.source === "legacy",
-            title: `${file.basename} · ${entry.createdAt.match(/T(\d{2}:\d{2})/)?.[1] ?? ""}`,
-            excerpt: entry.body.slice(0, 180),
-            searchable: `${file.basename}\n${entry.body}\n${entry.tags.join(" ")}`.toLocaleLowerCase(
-              "zh-CN",
-            ),
-          });
-        }
-      } else {
-        const frontmatter = this.shell.options.app.metadataCache.getFileCache(file)?.frontmatter;
-        const title =
-          typeof frontmatter?.title === "string" ? frontmatter.title : file.basename;
-        const body = markdown
-          .replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "")
-          .replace(/^# .+$/m, "")
-          .trim();
-        results.push({
-          path: file.path,
-          title: t("search.longform", { title }),
-          excerpt: body.slice(0, 180),
-          searchable: `${title}\n${body}`.toLocaleLowerCase("zh-CN"),
-        });
-      }
+      const frontmatter = this.shell.options.app.metadataCache.getFileCache(file)?.frontmatter;
+      const title =
+        typeof frontmatter?.title === "string" ? frontmatter.title : file.basename;
+      const body = markdown
+        .replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "")
+        .replace(/^# .+$/m, "")
+        .trim();
+      results.push({
+        path: file.path,
+        title: t("search.longform", { title }),
+        excerpt: body.slice(0, 180),
+        searchable: `${title}\n${body}`.toLocaleLowerCase("zh-CN"),
+      });
     }
     return results;
   }

@@ -118,6 +118,55 @@ export class InkprintSettingTab extends PluginSettingTab {
       },
       {
         type: "group",
+        heading: t("settings.shareCard"),
+        items: [
+          {
+            name: t("settings.shareCardStyle"),
+            desc: t("settings.shareCardStyleDesc"),
+            control: {
+              type: "dropdown",
+              key: "shareCardStyle",
+              options: {
+                playful: t("settings.shareStylePlayful"),
+                minimal: t("settings.shareStyleMinimal"),
+                clean: t("settings.shareStyleClean"),
+              },
+            },
+          },
+          {
+            name: t("settings.shareFooterText"),
+            desc: t("settings.shareFooterTextDesc"),
+            control: {
+              type: "textarea",
+              key: "shareFooterText",
+              defaultValue: "",
+            },
+          },
+          {
+            name: t("settings.shareMascotEnabled"),
+            desc: t("settings.shareMascotEnabledDesc"),
+            control: {
+              type: "toggle",
+              key: "shareMascotEnabled",
+            },
+          },
+          {
+            name: t("settings.shareQrEnabled"),
+            desc: t("settings.shareQrEnabledDesc"),
+            control: {
+              type: "toggle",
+              key: "shareQrEnabled",
+            },
+          },
+          this.text(
+            "shareQrUrl",
+            t("settings.shareQrUrl"),
+            t("settings.shareQrUrlDesc"),
+          ),
+        ],
+      },
+      {
+        type: "group",
         heading: t("settings.appearance"),
         items: [
           {

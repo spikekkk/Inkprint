@@ -1,4 +1,8 @@
-import { Notice } from "obsidian";
+import {
+  ButtonComponent,
+  Notice,
+  TextComponent,
+} from "obsidian";
 import { buildTaskText } from "../domain/taskDraft";
 import { filterTasksByRange, type TaskRange } from "../domain/taskRange";
 import { summarizeTasks } from "../domain/taskSummary";
@@ -11,8 +15,8 @@ export class TaskPage {
   private host: HTMLElement | null = null;
   private range: TaskRange = "week";
   private creator: HTMLElement | null = null;
-  private taskInput: HTMLInputElement | null = null;
-  private dateInput: HTMLInputElement | null = null;
+  private taskInput: TextComponent | null = null;
+  private dateInput: TextComponent | null = null;
   private addButton: HTMLButtonElement | null = null;
 
   constructor(private readonly shell: AppShell) {}
@@ -24,13 +28,12 @@ export class TaskPage {
     const copy = head.createDiv();
     copy.createEl("h1", { text: t("tasks.title") });
     copy.createSpan({ text: t("tasks.desc") });
-    const add = head.createEl("button", {
-      cls: "zss-primary-button",
-      text: t("tasks.new"),
-      attr: { type: "button" },
-    });
-    this.addButton = add;
-    add.addEventListener("click", () => this.openTaskCreator());
+    const add = new ButtonComponent(head)
+      .setButtonText(t("tasks.new"))
+      .setCta()
+      .setClass("zss-primary-button");
+    add.onClick(() => this.openTaskCreator());
+    this.addButton = add.buttonEl;
     this.creator = container.createEl("section", {
       cls: "zss-task-creator",
       attr: { "aria-label": t("tasks.new") },
@@ -66,8 +69,12 @@ export class TaskPage {
       return;
     }
     if (all.length) this.renderOverview(results, summary);
-    this.renderGroup(results, t("tasks.scheduledGroup"), scheduled, today);
-    this.renderGroup(results, t("tasks.regularGroup"), regular, today);
+    if (scheduled.length) {
+      this.renderGroup(results, t("tasks.scheduledGroup"), scheduled, today);
+    }
+    if (regular.length) {
+      this.renderGroup(results, t("tasks.regularGroup"), regular, today);
+    }
   }
 
   private renderGroup(
@@ -220,12 +227,10 @@ export class TaskPage {
         ? t("tasks.emptyHint")
         : t("tasks.emptyHintFirst"),
     });
-    const add = empty.createEl("button", {
-      cls: "zss-text-button",
-      text: t("tasks.new"),
-      attr: { type: "button" },
-    });
-    add.addEventListener("click", () => this.openTaskCreator());
+    new ButtonComponent(empty)
+      .setButtonText(t("tasks.new"))
+      .setClass("zss-text-button")
+      .onClick(() => this.openTaskCreator());
   }
 
   private renderTaskCreator(container: HTMLElement): void {
@@ -234,41 +239,35 @@ export class TaskPage {
     const copy = head.createDiv();
     copy.createEl("strong", { text: t("tasks.new") });
     copy.createSpan({ text: t("tasks.desc") });
-    const close = head.createEl("button", {
-      cls: "zss-icon-button",
-      attr: { type: "button", "aria-label": t("common.close") },
-    });
-    close.setText("×");
-    close.addEventListener("click", () => this.closeTaskCreator());
+    const close = new ButtonComponent(head)
+      .setIcon("x")
+      .setTooltip(t("common.close"))
+      .setClass("zss-icon-button");
+    close.buttonEl.setAttribute("aria-label", t("common.close"));
+    close.onClick(() => this.closeTaskCreator());
 
     const fields = form.createDiv({ cls: "zss-task-creator-fields" });
     const taskField = fields.createEl("label", { cls: "zss-task-creator-main" });
     taskField.createSpan({ text: t("tasks.task") });
-    this.taskInput = taskField.createEl("input", {
-      attr: {
-        type: "text",
-        placeholder: t("tasks.taskPlaceholder"),
-        "aria-label": t("tasks.task"),
-      },
-    });
+    this.taskInput = new TextComponent(taskField)
+      .setPlaceholder(t("tasks.taskPlaceholder"));
+    this.taskInput.inputEl.setAttribute("aria-label", t("tasks.task"));
     const dateField = fields.createEl("label", { cls: "zss-task-creator-date" });
     dateField.createSpan({ text: t("tasks.dateOptional") });
-    this.dateInput = dateField.createEl("input", {
-      attr: { type: "date", "aria-label": t("tasks.dateOptional") },
-    });
+    this.dateInput = new TextComponent(dateField);
+    this.dateInput.inputEl.type = "date";
+    this.dateInput.inputEl.setAttribute("aria-label", t("tasks.dateOptional"));
 
     const actions = form.createDiv({ cls: "zss-task-creator-actions" });
-    const cancel = actions.createEl("button", {
-      cls: "zss-text-button",
-      text: t("common.cancel"),
-      attr: { type: "button" },
-    });
-    cancel.addEventListener("click", () => this.closeTaskCreator());
-    const create = actions.createEl("button", {
-      cls: "zss-primary-button",
-      text: t("tasks.create"),
-      attr: { type: "submit" },
-    });
+    new ButtonComponent(actions)
+      .setButtonText(t("common.cancel"))
+      .setClass("zss-text-button")
+      .onClick(() => this.closeTaskCreator());
+    const create = new ButtonComponent(actions)
+      .setButtonText(t("tasks.create"))
+      .setCta()
+      .setClass("zss-primary-button");
+    create.buttonEl.type = "submit";
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       void this.createTask(create);
@@ -284,26 +283,26 @@ export class TaskPage {
   private openTaskCreator(): void {
     if (!this.creator) return;
     this.creator.hidden = false;
-    this.taskInput?.focus();
+    this.taskInput?.inputEl.focus();
   }
 
   private closeTaskCreator(): void {
     if (!this.creator) return;
     this.creator.hidden = true;
-    this.taskInput?.blur();
+    this.taskInput?.inputEl.blur();
     this.addButton?.focus();
   }
 
-  private async createTask(button: HTMLButtonElement): Promise<void> {
-    const task = this.taskInput?.value.trim() ?? "";
-    const date = this.dateInput?.value ?? "";
+  private async createTask(button: ButtonComponent): Promise<void> {
+    const task = this.taskInput?.getValue().trim() ?? "";
+    const date = this.dateInput?.getValue() ?? "";
     if (!task) {
       new Notice(t("tasks.needsContent"));
-      this.taskInput?.focus();
+      this.taskInput?.inputEl.focus();
       return;
     }
 
-    button.disabled = true;
+    button.setDisabled(true);
     try {
       await this.shell.options.services.checkboxes.appendToDay(dateKey(new Date()), [
         {
@@ -313,15 +312,15 @@ export class TaskPage {
           ...(date ? { dueDate: date } : {}),
         },
       ]);
-      if (this.taskInput) this.taskInput.value = "";
-      if (this.dateInput) this.dateInput.value = "";
+      this.taskInput?.setValue("");
+      this.dateInput?.setValue("");
       this.closeTaskCreator();
       await this.reload();
       new Notice(t("tasks.created"));
     } catch (error) {
       new Notice(error instanceof Error ? error.message : t("composer.saveFailed"));
     } finally {
-      button.disabled = false;
+      button.setDisabled(false);
     }
   }
 }
