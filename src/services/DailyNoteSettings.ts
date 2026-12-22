@@ -93,6 +93,37 @@ export function dailyNotePathForDate(
   return normalizePath(folder ? `${folder}/${fileName}` : fileName);
 }
 
+export function formatDailyDate(
+  dateKey: string,
+  format: string,
+  offset?: number | string,
+): string {
+  const date = dailyMoment(dateKey);
+  if (typeof offset === "number" && Number.isFinite(offset)) {
+    date.add(Math.round(offset), "days");
+  } else if (typeof offset === "string") {
+    const period = /^P([+-]?\d+)([YMWD])$/iu.exec(offset.trim());
+    const amount = period ? Number(period[1]) : 0;
+    switch (period?.[2].toUpperCase()) {
+      case "Y":
+        date.add(amount, "years");
+        break;
+      case "M":
+        date.add(amount, "months");
+        break;
+      case "W":
+        date.add(amount, "weeks");
+        break;
+      case "D":
+        date.add(amount, "days");
+        break;
+      default:
+        break;
+    }
+  }
+  return date.format(format || DEFAULT_DAILY_NOTE_FORMAT);
+}
+
 export function dailyDateKeyFromPath(
   path: string,
   settings: Pick<ResolvedDailyNoteSettings, "folder" | "format">,

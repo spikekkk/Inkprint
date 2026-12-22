@@ -8,6 +8,7 @@ import {
 import {
   DEFAULT_DAILY_NOTE_FORMAT,
   dailyDateKeyFromPath,
+  formatDailyDate,
   renderDailyTemplate,
 } from "./DailyNoteSettings";
 
@@ -23,8 +24,10 @@ interface PropertyTypeManager {
 
 const DATE_PROPERTY_NAME =
   /^(?:date|day|created|created_at|createdat|journal_date|journal-day|journalday|日期|创建日期|日记日期)$/iu;
-const DATE_TOKEN = /\{\{\s*(?:date|time)(?:\s*:[^}]+)?\}\}/iu;
-const TEMPLATE_TOKEN = /\{\{\s*(?:date|time|title)(?:\s*:[^}]+)?\}\}/giu;
+const DATE_TOKEN =
+  /\{\{\s*(?:date|time)(?:\s*:[^}]+)?\}\}|<%\s*tp\.(?:file\.creation_date|date\.now)\([^%]*\)\s*%>/iu;
+const TEMPLATE_TOKEN =
+  /\{\{\s*(?:date|time|title)(?:\s*:[^}]+)?\}\}|<%\s*tp\./giu;
 
 export class DailyNoteMetadataService {
   private readonly eventRefs: EventRef[] = [];
@@ -94,10 +97,22 @@ export class DailyNoteMetadataService {
     dateKey: string,
     useTemplate: boolean,
   ): Promise<void> {
-    const fileManager = this.app?.fileManager;
+    const app = this.app;
+    if (!app || typeof app.vault?.cachedRead !== "function") return;
+    const markdown = await app.vault.cachedRead(file);
+    const frontmatterValues = frontmatterBlockValues(markdown);
+    const rendered = renderTemplaterExpressions(
+      markdown,
+      dateKey,
+      frontmatterValues,
+    );
+    if (rendered !== markdown && typeof app.vault.modify === "function") {
+      await app.vault.modify(file, rendered);
+    }
+
+    const fileManager = app.fileManager;
     if (typeof fileManager?.processFrontMatter !== "function") return;
     const rules = useTemplate ? await this.templateDateRules() : new Map<string, string>();
-    const markdown = await this.app!.vault.cachedRead(file);
     if (rules.size === 0 && !/^---\r?\n/.test(markdown)) return;
 
     await fileManager.processFrontMatter(
@@ -108,6 +123,7 @@ export class DailyNoteMetadataService {
             property,
             rawValue,
             dateKey,
+            frontmatterValues,
           );
           if (nextValue !== null && frontmatter[property] !== nextValue) {
             frontmatter[property] = nextValue;
@@ -115,9 +131,19 @@ export class DailyNoteMetadataService {
         }
 
         for (const [property, value] of Object.entries(frontmatter)) {
-          if (!isEmptyValue(value) || rules.has(property)) continue;
-          if (!this.isDateProperty(property, "")) continue;
-          frontmatter[property] = this.valueForProperty(property, dateKey);
+          if (!this.isDateProperty(property, String(value ?? ""))) continue;
+          const nextValue = this.valueForProperty(property, dateKey);
+          const widget = this.assignedWidget(property);
+          const canonicalProperty =
+            DATE_PROPERTY_NAME.test(property) ||
+            widget === "date" ||
+            widget === "datetime";
+          if (
+            value !== nextValue &&
+            (isEmptyValue(value) || canonicalProperty)
+          ) {
+            frontmatter[property] = nextValue;
+          }
         }
       },
     );
@@ -142,16 +168,25 @@ export class DailyNoteMetadataService {
     property: string,
     rawValue: string,
     dateKey: string,
+    frontmatterValues: ReadonlyMap<string, string>,
   ): string | null {
     const value = stripYamlQuotes(rawValue.trim());
-    if (!value) {
-      return this.isDateProperty(property, "")
-        ? this.valueForProperty(property, dateKey)
-        : null;
+    const assignedWidget = this.assignedWidget(property);
+    const canonicalDateProperty =
+      DATE_PROPERTY_NAME.test(property) ||
+      assignedWidget === "date" ||
+      assignedWidget === "datetime";
+    if (canonicalDateProperty) {
+      return this.valueForProperty(property, dateKey);
     }
     if (TEMPLATE_TOKEN.test(value)) {
       TEMPLATE_TOKEN.lastIndex = 0;
-      return renderDailyTemplate(value, dateKey, dateKey);
+      const legacyRendered = renderDailyTemplate(value, dateKey, dateKey);
+      return renderTemplaterExpressions(
+        legacyRendered,
+        dateKey,
+        frontmatterValues,
+      );
     }
     TEMPLATE_TOKEN.lastIndex = 0;
     return null;
@@ -210,4 +245,69 @@ function stripYamlQuotes(value: string): string {
 
 function isEmptyValue(value: unknown): boolean {
   return value === null || value === undefined || value === "";
+}
+
+function frontmatterBlockValues(markdown: string): Map<string, string> {
+  const properties = new Map<string, string>();
+  const normalized = markdown.replace(/\r\n?/g, "\n");
+  if (!normalized.startsWith("---\n")) return properties;
+  const end = normalized.indexOf("\n---", 4);
+  if (end === -1) return properties;
+  const lines = normalized.slice(4, end).split("\n");
+  for (let index = 0; index < lines.length; index += 1) {
+    const match = /^([^\s:#][^:]*):(?:\s*(.*))?$/u.exec(lines[index]);
+    if (!match) continue;
+    const property = match[1].trim();
+    const rawValue = match[2]?.trim() ?? "";
+    if (!/^[|>][+-]?$/u.test(rawValue)) {
+      properties.set(property, stripYamlQuotes(rawValue));
+      continue;
+    }
+    const block: string[] = [];
+    let cursor = index + 1;
+    for (; cursor < lines.length; cursor += 1) {
+      if (!/^(?: {2,}|\t)/u.test(lines[cursor])) break;
+      block.push(lines[cursor].replace(/^(?: {1,2}|\t)/u, ""));
+    }
+    properties.set(property, block.join("\n").trimEnd());
+    index = cursor - 1;
+  }
+  return properties;
+}
+
+function renderTemplaterExpressions(
+  markdown: string,
+  dateKey: string,
+  frontmatterValues: ReadonlyMap<string, string>,
+): string {
+  return markdown.replace(/<%\s*([\s\S]*?)\s*%>/gu, (match, expression: string) => {
+    const source = expression.trim();
+    const creation = /^tp\.file\.creation_date\(\s*(['"])(.*?)\1\s*\)$/u.exec(
+      source,
+    );
+    if (creation) return formatDailyDate(dateKey, creation[2]);
+
+    const dateNow =
+      /^tp\.date\.now\(\s*(['"])(.*?)\1(?:\s*,\s*(.+?))?\s*\)$/u.exec(source);
+    if (dateNow) {
+      return formatDailyDate(
+        dateKey,
+        dateNow[2],
+        parseTemplaterOffset(dateNow[3]),
+      );
+    }
+
+    if (/^tp\.file\.title$/u.test(source)) return dateKey;
+
+    const frontmatter = /^tp\.frontmatter\.([^\s)]*)$/u.exec(source);
+    if (frontmatter) return frontmatterValues.get(frontmatter[1]) ?? "";
+    return match;
+  });
+}
+
+function parseTemplaterOffset(raw: string | undefined): number | string | undefined {
+  if (!raw?.trim()) return undefined;
+  const value = stripYamlQuotes(raw.trim());
+  const numeric = Number(value);
+  return Number.isFinite(numeric) ? numeric : value;
 }

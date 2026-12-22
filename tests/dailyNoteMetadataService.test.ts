@@ -44,9 +44,74 @@ describe("DailyNoteMetadataService", () => {
     expect(processFrontMatter).toHaveBeenCalledWith(note, expect.any(Function));
     expect(frontmatter).toEqual({
       date: "2026-11-22",
-      created: "2026/11/22",
+      created: "2026-11-22",
       title: "2026-11-22",
     });
+  });
+
+  it("renders Templater date expressions into frontmatter and Dataview code", async () => {
+    const template = { path: "Template/Daily.md" } as TFile;
+    const note = { path: "Moments/Daily/2026-12-21.md" } as TFile;
+    const templateContent = [
+      "---",
+      "date: <% tp.file.creation_date(\"YYYY-MM-DD-dddd\") %>",
+      "Today_Story: |-",
+      "  - 发生了什么：",
+      "  - 学到什么：",
+      "---",
+      "![[Monthly Review <% tp.date.now(\"YYYY-MMM\", \"P-0M\") %>]]",
+      "![[Weekly Review <%tp.date.now(\"YYYY-ww\") %>]]",
+      "<% tp.frontmatter.Today_Story %>",
+      "```dataview",
+      "where file.cday = date(<% tp.file.creation_date(\"YYYY-MM-DD\") %>)",
+      "```",
+      "",
+    ].join("\n");
+    let markdown = templateContent;
+    const frontmatter: Record<string, unknown> = {
+      date: "<% tp.file.creation_date(\"YYYY-MM-DD-dddd\") %>",
+      Today_Story: "- 发生了什么：\n- 学到什么：",
+    };
+    const modify = vi.fn(async (_file: TFile, next: string) => {
+      markdown = next;
+    });
+    const processFrontMatter = vi.fn(
+      async (
+        _file: TFile,
+        update: (properties: Record<string, unknown>) => void,
+      ) => {
+        update(frontmatter);
+      },
+    );
+    const vault = {
+      getFileByPath: vi.fn((path: string) =>
+        path === template.path ? template : null,
+      ),
+      cachedRead: vi.fn(async (file: TFile) =>
+        file === template ? templateContent : markdown,
+      ),
+      modify,
+    } as unknown as Vault;
+    const app = {
+      vault,
+      fileManager: { processFrontMatter },
+    } as unknown as App;
+    const service = new DailyNoteMetadataService(app, {
+      dailyFolder: "Moments/Daily",
+      dailyFormat: "YYYY-MM-DD",
+      dailyTemplate: template.path,
+    });
+
+    await service.normalizeFile(note, "2026-12-21", true);
+
+    expect(modify).toHaveBeenCalledWith(note, expect.any(String));
+    expect(markdown).toContain("date: 2026-12-21-Monday");
+    expect(markdown).toContain("Monthly Review 2026-Dec");
+    expect(markdown).toContain("Weekly Review 2026-52");
+    expect(markdown).toContain("- 发生了什么：");
+    expect(markdown).toContain("where file.cday = date(2026-12-21)");
+    expect(markdown).not.toContain("<%");
+    expect(frontmatter.date).toBe("2026-12-21");
   });
 
   it("repairs empty date properties when Obsidian opens a daily note", async () => {
