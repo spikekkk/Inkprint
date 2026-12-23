@@ -1,4 +1,4 @@
-import { normalizePath, type App, type TFile, type Vault } from "obsidian";
+import { normalizePath, type TFile, type Vault } from "obsidian";
 import {
   parseDailyEntries,
   replaceDailyEntry,
@@ -9,11 +9,8 @@ import { t } from "../i18n";
 import {
   dailyDateKeyFromPath,
   dailyNotePathForDate,
-  findNativeDailyNote,
-  findOrCreateNativeDailyNote,
   renderDailyTemplate,
 } from "./DailyNoteSettings";
-import { DailyNoteMetadataService } from "./DailyNoteMetadataService";
 
 export interface DailyNoteConfig {
   dailyFolder: string;
@@ -23,23 +20,10 @@ export interface DailyNoteConfig {
 }
 
 export class DailyNoteService {
-  private readonly metadata: DailyNoteMetadataService;
-
   constructor(
     private readonly vault: Vault,
     private readonly config: DailyNoteConfig,
-    private readonly app?: App,
-  ) {
-    this.metadata = new DailyNoteMetadataService(app, config);
-  }
-
-  startWatching(): void {
-    this.metadata.startWatching();
-  }
-
-  dispose(): void {
-    this.metadata.dispose();
-  }
+  ) {}
 
   async append(dateKey: string, input: DailyEntryInput): Promise<DailyEntry> {
     if (!input.body.trim()) {
@@ -52,7 +36,7 @@ export class DailyNoteService {
   }
 
   async read(dateKey: string): Promise<string> {
-    const file = await this.findExistingFile(dateKey);
+    const file = this.findExistingFile(dateKey);
     return file ? this.vault.cachedRead(file) : "";
   }
 
@@ -64,7 +48,7 @@ export class DailyNoteService {
     if (!body.trim()) {
       throw new Error(t("error.emptyEntry"));
     }
-    const file = await this.findExistingFile(dateKey);
+    const file = this.findExistingFile(dateKey);
     if (!file) throw new Error(t("error.dailyMissing"));
     const tags = Array.from(body.matchAll(/#([^\s#]+)/g), (match) => match[1]);
     const editedAt = localTimestamp(new Date());
@@ -100,60 +84,48 @@ export class DailyNoteService {
   }
 
   async getOrCreateFile(dateKey: string): Promise<TFile> {
-    const existing = await this.findExistingFile(dateKey);
-    if (existing) {
-      await this.metadata.normalizeFile(existing, dateKey, false);
-      return existing;
-    }
-
-    const native = await findOrCreateNativeDailyNote(this.app, dateKey);
-    if (native) {
-      await this.metadata.normalizeFile(native, dateKey, true);
-      return native;
-    }
-
     const filePath = this.pathForDate(dateKey);
-    const afterNative = this.vault.getFileByPath(filePath);
-    if (afterNative) {
-      await this.metadata.normalizeFile(afterNative, dateKey, true);
-      return afterNative;
-    }
+    const existing = this.vault.getFileByPath(filePath);
+    if (existing) return existing;
 
+    const content = await this.initialContent(dateKey, filePath);
     const parent = parentPath(filePath);
     await this.ensureFolder(parent);
-    const created = await this.vault.create(
-      filePath,
-      await this.initialContent(dateKey),
-    );
-    await this.metadata.normalizeFile(created, dateKey, true);
-    return created;
+    try {
+      return await this.vault.create(filePath, content);
+    } catch (error) {
+      const concurrent = this.vault.getFileByPath(filePath);
+      if (concurrent) return concurrent;
+      throw error;
+    }
   }
 
-  private async findExistingFile(dateKey: string): Promise<TFile | null> {
-    const native = await findNativeDailyNote(this.app, dateKey);
-    if (native) return native;
+  private findExistingFile(dateKey: string): TFile | null {
     return this.vault.getFileByPath(this.pathForDate(dateKey));
   }
 
-  private async initialContent(dateKey: string): Promise<string> {
-    const templatePath = normalizePath(this.config.dailyTemplate?.trim() ?? "");
+  private async initialContent(
+    dateKey: string,
+    filePath: string,
+  ): Promise<string> {
+    const templatePath = dailyTemplatePath(this.config.dailyTemplate);
     if (templatePath) {
       const template = this.vault.getFileByPath(templatePath);
-      if (template) {
-        const title = this.pathForDate(dateKey)
-          .split("/")
-          .at(-1)
-          ?.replace(/\.md$/i, "") ?? dateKey;
-        return renderDailyTemplate(
-          await this.vault.cachedRead(template),
-          dateKey,
-          title,
+      if (!template) {
+        throw new Error(
+          t("error.dailyTemplateMissing", { path: templatePath }),
         );
       }
+      const title =
+        filePath.split("/").at(-1)?.replace(/\.md$/i, "") ?? dateKey;
+      return renderDailyTemplate(
+        await this.vault.cachedRead(template),
+        dateKey,
+        title,
+        this.config.dailyFormat,
+      );
     }
-    return this.config.dailyHeading.trim()
-      ? `${this.config.dailyHeading.trim()}\n\n`
-      : "";
+    return "";
   }
 
   private async ensureFolder(path: string): Promise<void> {
@@ -177,6 +149,14 @@ function parentPath(path: string): string {
   const normalized = normalizePath(path);
   const slash = normalized.lastIndexOf("/");
   return slash === -1 ? "" : normalized.slice(0, slash);
+}
+
+function dailyTemplatePath(value: string | undefined): string {
+  const normalized = normalizePath(value?.trim() ?? "");
+  if (!normalized) return "";
+  return normalized.toLowerCase().endsWith(".md")
+    ? normalized
+    : `${normalized}.md`;
 }
 
 function localTimestamp(date: Date): string {

@@ -21,6 +21,7 @@ import { t } from "../i18n";
 
 const editable = new Compartment();
 const placeholderCompartment = new Compartment();
+const MAX_RICH_DECORATION_LENGTH = 40_000;
 
 class TaskCheckboxWidget extends WidgetType {
   constructor(
@@ -138,6 +139,9 @@ function composerDecorations(
   resolveImage: (path: string) => string | null,
 ): StateField<DecorationSet> {
   const build = (state: EditorState): DecorationSet => {
+    if (state.doc.length > MAX_RICH_DECORATION_LENGTH) {
+      return Decoration.set([]);
+    }
     const text = state.doc.toString();
     const taskRanges = text.includes("[")
       ? scanTaskLines(text).flatMap((task) => [
@@ -222,8 +226,12 @@ export class ComposerEditor {
   }
 
   reset(value = ""): void {
-    this.view.setState(this.createState(value));
+    this.restore(value);
     this.view.focus();
+  }
+
+  restore(value = ""): void {
+    this.view.setState(this.createState(value));
   }
 
   setEditable(value: boolean): void {

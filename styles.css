@@ -1141,6 +1141,9 @@ button.zss-icon-button:hover {
 
 .zss-composer-editor-host {
   min-height: 72px;
+  max-height: 320px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   cursor: text;
 }
 
@@ -2576,6 +2579,30 @@ button.zss-tool-button {
   font-size: 14.5px;
   line-height: 1.72;
   overflow-wrap: anywhere;
+}
+
+.zss-entry-body.is-collapsible:not(.is-expanded) {
+  max-height: 310px;
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, black 76%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, black 76%, transparent 100%);
+}
+
+.zss-entry-expand {
+  justify-self: start;
+  min-height: 30px;
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--zss-muted);
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.zss-entry-expand:hover {
+  background: color-mix(in srgb, var(--text-normal) 8%, transparent);
+  color: var(--text-normal);
 }
 
 .zss-entry-body > :first-child {
@@ -4744,6 +4771,12 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
     color: var(--text-normal);
     text-decoration: underline;
     text-underline-offset: 3px;
+  }
+
+  .zss-entry-expand {
+    min-height: 44px;
+    padding: 8px 0;
+    font-size: 12px;
   }
 
   .zss-calendar-card {

@@ -64,6 +64,7 @@ const CONTENT_X = 82;
 const CONTENT_WIDTH = 530;
 const BODY_TOP = 170;
 const BODY_LINE_HEIGHT = 45;
+const MAX_SHARE_BODY_LINES = 28;
 const BODY_FONT =
   '600 29px -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", sans-serif';
 const TAG_FONT =
@@ -168,7 +169,9 @@ function computeLayout(
   const style = options.style ?? "playful";
   const showMascot = style !== "clean" && options.showMascot !== false;
   context.font = BODY_FONT;
-  const bodyLines = wrapCanvasText(context, text, CONTENT_WIDTH);
+  const bodyLines = limitShareCardLines(
+    wrapCanvasText(context, text, CONTENT_WIDTH),
+  );
   const bodyHeight = Math.max(174, bodyLines.length * BODY_LINE_HEIGHT);
   const tagTop = BODY_TOP + bodyHeight + 12;
   const tagLayout = layoutTags(context, tags, CONTENT_WIDTH);
@@ -910,6 +913,15 @@ function wrapCanvasText(
     if (line) lines.push(line);
   }
   return lines.length ? lines : [t("share.blank")];
+}
+
+export function limitShareCardLines(
+  lines: readonly string[],
+  maxLines = MAX_SHARE_BODY_LINES,
+): string[] {
+  if (lines.length <= maxLines) return [...lines];
+  const last = (lines[maxLines - 1] ?? "").trimEnd();
+  return [...lines.slice(0, maxLines - 1), `${last}…`];
 }
 
 function drawRoundedRect(

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EditorView } from "@codemirror/view";
 import { Platform } from "obsidian";
+import { ComposerDraftStore } from "../src/services/ComposerDraftStore";
 import { Composer } from "../src/ui/Composer";
 
 describe("Composer", () => {
@@ -26,7 +27,7 @@ describe("Composer", () => {
       "关联",
       "附件",
       "未来待办",
-      "创建长文",
+      "深写",
     ]);
   });
 
@@ -70,6 +71,26 @@ describe("Composer", () => {
     expect(save?.disabled).toBe(false);
   });
 
+  it("opens deep writing even when the quick composer is empty", () => {
+    const host = document.createElement("div");
+    const onCreateLongform = vi.fn();
+    new Composer(host, {
+      tags: [],
+      onSave: vi.fn(),
+      onUpdate: vi.fn(),
+      onOpenRelations: vi.fn(),
+      onOpenFutureTask: vi.fn(),
+      onCreateLongform,
+      onInsertAttachment: vi.fn(),
+    });
+
+    host
+      .querySelector<HTMLButtonElement>('[aria-label="深写"]')
+      ?.click();
+
+    expect(onCreateLongform).toHaveBeenCalledWith("");
+  });
+
   it("renders image embeds as removable composer thumbnails", () => {
     const host = document.createElement("div");
     const composer = new Composer(host, {
@@ -93,6 +114,23 @@ describe("Composer", () => {
     preview?.querySelector<HTMLButtonElement>('[aria-label="移除图片"]')?.click();
     const editor = EditorView.findFromDOM(host.querySelector<HTMLElement>(".cm-editor")!);
     expect(editor?.state.doc.toString()).toBe("");
+  });
+
+  it("switches very large quick drafts to plain text to keep typing responsive", () => {
+    const host = document.createElement("div");
+    const composer = new Composer(host, {
+      tags: [],
+      onSave: vi.fn(),
+      onUpdate: vi.fn(),
+      onOpenRelations: vi.fn(),
+      onOpenFutureTask: vi.fn(),
+      onCreateLongform: vi.fn(),
+      onInsertAttachment: vi.fn(),
+    });
+
+    composer.insertText(`- [ ] 任务\n${"长".repeat(40_000)}`);
+
+    expect(host.querySelector(".zss-cm-task-checkbox")).toBeNull();
   });
 
   it("uses Enter to save while Shift+Enter remains available for new lines", async () => {
@@ -144,6 +182,58 @@ describe("Composer", () => {
     await vi.waitFor(() =>
       expect(onUpdate).toHaveBeenCalledWith("entry-old", "原来的记录"),
     );
+  });
+
+  it("restores and persists quick-capture drafts by date", () => {
+    const values = new Map<string, string>();
+    const storage = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        values.set(key, value);
+      },
+      removeItem: (key: string) => {
+        values.delete(key);
+      },
+    };
+    const drafts = new ComposerDraftStore(storage, "test-vault", 0);
+    drafts.set("daily:2026-11-22", "恢复这段草稿");
+    drafts.flush();
+    const host = document.createElement("div");
+    const composer = new Composer(host, {
+      tags: [],
+      onSave: vi.fn(),
+      onUpdate: vi.fn(),
+      onOpenRelations: vi.fn(),
+      onOpenFutureTask: vi.fn(),
+      onCreateLongform: vi.fn(),
+      onInsertAttachment: vi.fn(),
+      drafts,
+    });
+
+    composer.setDate("今天", "当下", true, "2026-11-22");
+    const editor = EditorView.findFromDOM(
+      host.querySelector<HTMLElement>(".cm-editor")!,
+    );
+    expect(editor?.state.doc.toString()).toBe("恢复这段草稿");
+
+    composer.insertText("，再补一句");
+    composer.destroy();
+    expect(drafts.get("daily:2026-11-22")).toBe("恢复这段草稿，再补一句");
+
+    const secondHost = document.createElement("div");
+    const second = new Composer(secondHost, {
+      tags: [],
+      onSave: vi.fn(),
+      onUpdate: vi.fn(),
+      onOpenRelations: vi.fn(),
+      onOpenFutureTask: vi.fn(),
+      onCreateLongform: vi.fn(),
+      onInsertAttachment: vi.fn(),
+      drafts,
+    });
+    second.setDate("今天", "当下", true, "2026-11-22");
+    second.clear();
+    expect(drafts.get("daily:2026-11-22")).toBe("");
   });
 });
 

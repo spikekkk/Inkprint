@@ -30,3 +30,7 @@ export function extractEntryImageTargets(body: string): string[] {
     (target) => target.startsWith("data:image/") || isImageAttachment(target),
   );
 }
+
+export function isLongEntryBody(body: string, maxLength = 1200): boolean {
+  return body.length > maxLength;
+}

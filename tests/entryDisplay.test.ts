@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   extractEntryImageTargets,
+  isLongEntryBody,
   stripEntryTags,
 } from "../src/domain/entryDisplay";
 
@@ -29,5 +30,10 @@ describe("stripEntryTags", () => {
     expect(
       extractEntryImageTargets("![[Attachments/paper.pdf]] ![[Attachments/voice.mp3]]"),
     ).toEqual([]);
+  });
+
+  it("marks genuinely long entries for collapsing in the timeline", () => {
+    expect(isLongEntryBody("短记录")).toBe(false);
+    expect(isLongEntryBody("长".repeat(1201))).toBe(true);
   });
 });

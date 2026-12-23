@@ -32,20 +32,26 @@ describe("LongformService", () => {
     );
   });
 
-  it("returns an empty-body error before writing", async () => {
-    const create = vi.fn();
-    const vault = { create } as unknown as Vault;
+  it("creates a blank longform note for deep writing", async () => {
+    const create = vi.fn(async (path: string, _data: string) => ({ path }));
+    const vault = {
+      getFileByPath: vi.fn(() => null),
+      getAbstractFileByPath: vi.fn(() => ({ children: [] })),
+      create,
+    } as unknown as Vault;
     const service = new LongformService(vault, { longformFolder: "Longform" });
 
-    await expect(
-      service.create({
-        title: "标题",
-        body: " ",
-        sourceEntryId: "entry-source",
-        journalDay: "2026-11-15",
-      }),
-    ).rejects.toThrow("empty");
-    expect(create).not.toHaveBeenCalled();
+    await service.create({
+      title: "空白长文",
+      body: "",
+      sourceEntryId: "entry-source",
+      journalDay: "2026-11-15",
+    });
+
+    expect(create).toHaveBeenCalledWith(
+      "Longform/空白长文.md",
+      expect.stringContaining("# 空白长文"),
+    );
   });
 
   it("uses the selected folder and applies its Template.md", async () => {
@@ -72,5 +78,83 @@ describe("LongformService", () => {
     expect(create.mock.calls[0]?.[1]).toContain("# 新文章");
     expect(create.mock.calls[0]?.[1]).toContain("正文内容");
     expect(create.mock.calls[0]?.[1]).toContain("## 补充");
+  });
+
+  it("keeps dollar replacement sequences literal in titles and bodies", async () => {
+    const template = { path: "Essays/Template.md" };
+    const create = vi.fn(async (path: string, _data: string) => ({ path }));
+    const vault = {
+      getFileByPath: vi.fn((path: string) =>
+        path === "Essays/Template.md" ? template : null,
+      ),
+      getAbstractFileByPath: vi.fn(() => ({ children: [] })),
+      cachedRead: vi.fn(async () => "# {{title}}\n\n{{body}}\n"),
+      create,
+    } as unknown as Vault;
+    const service = new LongformService(vault, { longformFolder: "Longform" });
+    const title = "预算 $&";
+    const body = "价格是 $&，引用是 $'，前缀是 $`，美元符号是 $$";
+
+    await service.create({
+      title,
+      body,
+      sourceEntryId: "entry-source",
+      journalDay: "2026-11-19",
+      folder: "Essays",
+    });
+
+    const markdown = String(create.mock.calls[0]?.[1] ?? "");
+    expect(markdown).toContain("# 预算 $&");
+    expect(markdown).toContain(body);
+    expect(markdown).not.toContain("{{body}}");
+  });
+
+  it("preserves template properties and formats native date placeholders", async () => {
+    const template = { path: "Essays/Template.md" };
+    const create = vi.fn(async (path: string, _data: string) => ({ path }));
+    const vault = {
+      getFileByPath: vi.fn((path: string) =>
+        path === "Essays/Template.md" ? template : null,
+      ),
+      getAbstractFileByPath: vi.fn(() => ({ children: [] })),
+      cachedRead: vi.fn(async () =>
+        [
+          "---",
+          "tags:",
+          "  - essay",
+          "status: draft",
+          "created: {{date}}",
+          "title: 模板占位标题",
+          "---",
+          "# {{title}}",
+          "",
+          "{{date:YYYY/MM/DD}}",
+          "",
+          "{{body}}",
+        ].join("\n"),
+      ),
+      create,
+    } as unknown as Vault;
+    const service = new LongformService(vault, { longformFolder: "Longform" });
+
+    await service.create({
+      title: "保留属性",
+      body: "正文",
+      sourceEntryId: "entry-source",
+      journalDay: "2026-11-19",
+      folder: "Essays",
+    });
+
+    const markdown = String(create.mock.calls[0]?.[1] ?? "");
+    expect(markdown).toMatch(/^---\n/u);
+    expect(markdown).toContain("tags:\n  - essay");
+    expect(markdown).toContain("status: draft");
+    expect(markdown).toContain("created: 2026-11-19");
+    expect(markdown).toContain('title: "保留属性"');
+    expect(markdown).not.toContain("模板占位标题");
+    expect(markdown).toContain("# 保留属性");
+    expect(markdown).toContain("2026/11/19");
+    expect(markdown).toContain("source-entry-id: entry-source");
+    expect(markdown).toContain("journal-day: 2026-11-19");
   });
 });

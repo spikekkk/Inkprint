@@ -68,8 +68,14 @@ export class InkprintView extends ItemView {
     const dailyNotes = await resolveDailyNoteSettings(
       this.app,
       this.app.vault,
-      storedSettings,
     );
+    if (!dailyNotes) {
+      this.contentEl.createDiv({
+        cls: "zss-empty",
+        text: t("error.dailyNotesUnavailable"),
+      });
+      return;
+    }
     const settings = {
       ...storedSettings,
       dailyFolder: dailyNotes.folder,
@@ -90,7 +96,6 @@ export class InkprintView extends ItemView {
         dailyFormat: dailyNotes.format,
         dailyTemplate: dailyNotes.template,
       },
-      this.app,
     );
     this.shell = new AppShell({
       app: this.app,

@@ -1,5 +1,6 @@
 import { normalizePath, type TFile, type Vault } from "obsidian";
 import { t } from "../i18n";
+import { renderDailyTemplate } from "./DailyNoteSettings";
 import { listMarkdownFilesInFolder } from "./VaultFiles";
 
 export interface LongformInput {
@@ -25,7 +26,6 @@ export class LongformService {
   async create(input: LongformInput): Promise<LongformResult> {
     const title = input.title.trim();
     if (!title) throw new Error("Longform title is required.");
-    if (!input.body.trim()) throw new Error("Longform body cannot be empty.");
 
     const folder = normalizePath(input.folder?.trim() || this.config.longformFolder);
     await this.ensureFolder(folder);
@@ -33,18 +33,26 @@ export class LongformService {
     const path = await this.findAvailablePath(folder, baseName);
     const blockId = "source";
     const template = this.findTemplate(folder);
-    const templateContent = template
-      ? stripFrontmatter(await this.vault.cachedRead(template))
-      : "";
-    const body = templateContent
-      ? renderTemplate(templateContent, title, input.body.trim(), input)
+    const templateParts = template
+      ? splitFrontmatter(await this.vault.cachedRead(template))
+      : { frontmatter: null, body: "" };
+    const templateFrontmatter =
+      templateParts.frontmatter === null
+        ? null
+        : renderDailyTemplate(
+            templateParts.frontmatter,
+            input.journalDay,
+            title,
+          );
+    const body = templateParts.body
+      ? renderTemplate(templateParts.body, title, input.body.trim(), input)
       : `# ${title}\n\n${input.body.trim()}`;
     const markdown = [
-      "---",
-      `title: ${JSON.stringify(title)}`,
-      `source-entry-id: ${input.sourceEntryId}`,
-      `journal-day: ${input.journalDay}`,
-      "---",
+      mergeFrontmatter(templateFrontmatter, [
+        `title: ${JSON.stringify(title)}`,
+        `source-entry-id: ${input.sourceEntryId}`,
+        `journal-day: ${input.journalDay}`,
+      ]),
       "",
       body.trim(),
       "",
@@ -108,8 +116,37 @@ function sanitizeFileName(title: string): string {
   return sanitized || t("vault.unnamed");
 }
 
-function stripFrontmatter(markdown: string): string {
-  return markdown.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "");
+function splitFrontmatter(
+  markdown: string,
+): { frontmatter: string | null; body: string } {
+  const normalized = markdown.replace(/\r\n?/g, "\n");
+  const match = /^---\n([\s\S]*?)\n---(?:\n|$)/u.exec(normalized);
+  if (!match) return { frontmatter: null, body: normalized };
+  return {
+    frontmatter: match[1] ?? "",
+    body: normalized.slice(match[0].length),
+  };
+}
+
+function mergeFrontmatter(
+  templateFrontmatter: string | null,
+  managedProperties: readonly string[],
+): string {
+  const preserved = (templateFrontmatter ?? "")
+    .split("\n")
+    .filter(
+      (line) =>
+        !/^(?:title|source-entry-id|journal-day)\s*:/u.test(line),
+    );
+  while (preserved.length && preserved[preserved.length - 1] === "") {
+    preserved.pop();
+  }
+  return [
+    "---",
+    ...preserved,
+    ...managedProperties,
+    "---",
+  ].join("\n");
 }
 
 function renderTemplate(
@@ -118,12 +155,19 @@ function renderTemplate(
   body: string,
   input: LongformInput,
 ): string {
-  const hasBodyToken = template.includes("{{body}}");
-  const rendered = template
-    .replace(/\{\{title\}\}/g, title)
-    .replace(/\{\{body\}\}/g, body)
-    .replace(/\{\{date\}\}/g, input.journalDay)
-    .replace(/\{\{journal-day\}\}/g, input.journalDay)
-    .replace(/\{\{source-entry-id\}\}/g, input.sourceEntryId);
+  const hasBodyToken = /\{\{\s*body\s*\}\}/u.test(template);
+  const withNativeDates = renderDailyTemplate(
+    template,
+    input.journalDay,
+    title,
+  );
+  const rendered = withNativeDates.replace(
+    /\{\{\s*(body|journal-day|source-entry-id)\s*\}\}/gu,
+    (_match, token: string) => {
+      if (token === "body") return body;
+      if (token === "journal-day") return input.journalDay;
+      return input.sourceEntryId;
+    },
+  );
   return hasBodyToken ? rendered : `${rendered.trimEnd()}\n\n${body}`;
 }

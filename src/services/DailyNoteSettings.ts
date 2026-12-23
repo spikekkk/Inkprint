@@ -2,11 +2,9 @@ import {
   moment as obsidianMoment,
   normalizePath,
   type App,
-  type TFile,
   type Vault,
 } from "obsidian";
 import type { Moment } from "moment";
-import type { InkprintSettings } from "../settings/defaults";
 
 const DAILY_NOTES_PLUGIN_ID = "daily-notes";
 export const DEFAULT_DAILY_NOTE_FORMAT = "YYYY-MM-DD";
@@ -21,7 +19,6 @@ export interface ResolvedDailyNoteSettings {
   folder: string;
   format: string;
   template: string;
-  source: "obsidian" | "inkprint";
 }
 
 interface DailyNotesPluginRecord {
@@ -41,43 +38,15 @@ type DailyNotesRuntime =
   | "disabled"
   | null;
 
-interface DailyNotesInstance extends Record<string, unknown> {
-  options?: unknown;
-  settings?: unknown;
-  getDailyNote?: (date: unknown) => unknown;
-  getAllDailyNotes?: () => Record<string, unknown>;
-  createDailyNote?: (date: unknown) => unknown;
-}
-
 export async function resolveDailyNoteSettings(
   app: App | undefined,
   vault: Vault,
-  fallback: Pick<
-    InkprintSettings,
-    "dailyFolder" | "dailyTemplate"
-  >,
-): Promise<ResolvedDailyNoteSettings> {
+): Promise<ResolvedDailyNoteSettings | null> {
   const runtime = readRuntimeDailyNoteSettings(app);
-  if (runtime === "disabled") {
-    return inkprintFallback(fallback);
-  }
+  if (runtime === "disabled") return null;
   if (runtime) return runtime;
 
-  const fromFile = await readDailyNotesConfigFile(vault);
-  if (fromFile) return fromFile;
-
-  return inkprintFallback(fallback);
-}
-
-function inkprintFallback(
-  fallback: Pick<InkprintSettings, "dailyFolder" | "dailyTemplate">,
-): ResolvedDailyNoteSettings {
-  return {
-    folder: normalizeFolder(fallback.dailyFolder),
-    format: DEFAULT_DAILY_NOTE_FORMAT,
-    template: normalizeOptionalPath(fallback.dailyTemplate),
-    source: "inkprint",
-  };
+  return readDailyNotesConfigFile(vault);
 }
 
 export function dailyNotePathForDate(
@@ -152,6 +121,7 @@ export function renderDailyTemplate(
   template: string,
   dateKey: string,
   title: string,
+  dateFormat = DEFAULT_DAILY_NOTE_FORMAT,
 ): string {
   const now = new Date();
   const selected = new Date(`${dateKey}T12:00:00`);
@@ -171,47 +141,12 @@ export function renderDailyTemplate(
       if (normalized === "title") return format === undefined ? title : _match;
       const pattern =
         format?.trim() ||
-        (normalized === "date" ? DEFAULT_DAILY_NOTE_FORMAT : "HH:mm");
+        (normalized === "date"
+          ? dateFormat || DEFAULT_DAILY_NOTE_FORMAT
+          : "HH:mm");
       return toMoment(dateValue).format(pattern);
     },
   );
-}
-
-export async function findOrCreateNativeDailyNote(
-  app: App | undefined,
-  dateKey: string,
-): Promise<TFile | null> {
-  const instance = findDailyNotesInstance(app);
-  if (!instance) return null;
-  const date = dailyMoment(dateKey);
-
-  // Obsidian's native Daily Notes API returns an existing file or creates it
-  // through the core plugin's folder, format, and template pipeline.
-  if (typeof instance.getDailyNote === "function") {
-    return asFileLike(await instance.getDailyNote(date));
-  }
-
-  if (typeof instance.createDailyNote === "function") {
-    return asFileLike(await instance.createDailyNote(date));
-  }
-  return null;
-}
-
-export async function findNativeDailyNote(
-  app: App | undefined,
-  dateKey: string,
-): Promise<TFile | null> {
-  const instance = findDailyNotesInstance(app);
-  if (
-    !instance ||
-    typeof instance.getAllDailyNotes !== "function" ||
-    typeof instance.getDailyNote !== "function"
-  ) {
-    return null;
-  }
-  const all = instance.getAllDailyNotes();
-  if (!all) return null;
-  return asFileLike(await instance.getDailyNote(dailyMoment(dateKey)));
 }
 
 function readRuntimeDailyNoteSettings(
@@ -265,16 +200,7 @@ function normalizeResolvedSettings(
     template: normalizeOptionalPath(
       typeof options.template === "string" ? options.template : "",
     ),
-    source: "obsidian",
   };
-}
-
-function findDailyNotesInstance(
-  app: App | undefined,
-): DailyNotesInstance | null {
-  const plugin = inspectDailyNotesPlugin(app);
-  if (!plugin || plugin.status !== "enabled") return null;
-  return asRecord(plugin.record.instance);
 }
 
 function inspectDailyNotesPlugin(
@@ -328,15 +254,4 @@ function asRecord(value: unknown): Record<string, unknown> | null {
   return typeof value === "object" && value !== null && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : null;
-}
-
-function asFileLike(value: unknown): TFile | null {
-  return isTFileLike(value) ? value : null;
-}
-
-function isTFileLike(value: unknown): value is TFile {
-  if (typeof value !== "object" || value === null || !("path" in value)) {
-    return false;
-  }
-  return typeof value.path === "string";
 }

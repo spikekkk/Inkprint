@@ -49,9 +49,7 @@ export class InkprintSettingTab extends PluginSettingTab {
         type: "group",
         heading: t("settings.group.storage"),
         items: [
-          this.folder("dailyFolder", t("settings.dailyFolder"), t("settings.dailyFolderDesc")),
           this.text("dailyHeading", t("settings.dailyHeading"), t("settings.dailyHeadingDesc")),
-          this.file("dailyTemplate", t("settings.dailyTemplate"), t("settings.dailyTemplateDesc")),
           this.folder(
             "templatesFolder",
             t("settings.templatesFolder"),
@@ -235,23 +233,6 @@ export class InkprintSettingTab extends PluginSettingTab {
         type: "folder",
         key,
         defaultValue: String(DEFAULT_SETTINGS[key]),
-      },
-    };
-  }
-
-  private file(
-    key: keyof InkprintSettings,
-    name: string,
-    desc: string,
-  ): SettingGroupItem {
-    return {
-      name,
-      desc,
-      control: {
-        type: "file",
-        key,
-        defaultValue: String(DEFAULT_SETTINGS[key]),
-        filter: (file) => file.extension === "md",
       },
     };
   }

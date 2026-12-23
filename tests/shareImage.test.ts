@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   createQrMatrix,
+  limitShareCardLines,
   toSharePlainText,
 } from "../src/services/ShareImageService";
 
@@ -31,5 +32,14 @@ describe("share image text", () => {
     expect(matrix.every((row) => row.length === matrix.length)).toBe(true);
     expect(matrix.flat().some(Boolean)).toBe(true);
     expect(matrix.flat().some((value) => !value)).toBe(true);
+  });
+
+  it("caps long text so a share card cannot exceed canvas limits", () => {
+    const lines = Array.from({ length: 80 }, (_, index) => `第 ${index + 1} 行`);
+
+    const capped = limitShareCardLines(lines);
+
+    expect(capped).toHaveLength(28);
+    expect(capped.at(-1)).toBe("第 28 行…");
   });
 });

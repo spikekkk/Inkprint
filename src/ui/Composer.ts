@@ -1,5 +1,6 @@
 import { Menu, Notice, Platform, setIcon } from "obsidian";
 import { t } from "../i18n";
+import type { ComposerDraftStore } from "../services/ComposerDraftStore";
 import { ComposerEditor } from "./ComposerEditor";
 import { getTaskInsertion } from "./composerTasks";
 
@@ -12,6 +13,7 @@ export interface ComposerOptions {
   onCreateLongform(body: string): void;
   onInsertAttachment(file: File): Promise<string>;
   resolveImage?: (path: string) => string | null;
+  drafts?: ComposerDraftStore;
 }
 
 const MOBILE_COMPOSER_REVEAL_DELAY_MS = 120;
@@ -45,6 +47,8 @@ export class Composer {
   private mobileBaselineWidth = 0;
   private mobileKeyboardEpoch = 0;
   private mobileOpenEpoch = 0;
+  private draftScope: string | null = null;
+  private draftTimer: number | null = null;
 
   constructor(parent: HTMLElement, private readonly options: ComposerOptions) {
     this.el = parent.createEl("section", {
@@ -57,7 +61,10 @@ export class Composer {
       editorHost,
       t("composer.writeLabel"),
       t("composer.writePlaceholder"),
-      (hasContent) => this.updateAvailability(hasContent),
+      (hasContent) => {
+        this.updateAvailability(hasContent);
+        this.scheduleDraftPersist();
+      },
       this.options.resolveImage,
     );
     this.el.addEventListener("pointerdown", (event) => {
@@ -163,6 +170,8 @@ export class Composer {
   }
 
   destroy(): void {
+    this.flushPendingDraft();
+    this.options.drafts?.flush();
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
     window.removeEventListener("resize", this.scheduleToolbarRefresh);
@@ -181,9 +190,12 @@ export class Composer {
   }
 
   clear(): void {
+    this.cancelPendingDraft();
     this.cancelEdit(false);
     this.setMobileTagsOpen(false);
     this.editor.reset();
+    if (this.draftScope) this.options.drafts?.delete(this.draftScope);
+    this.updateAvailability(false);
   }
 
   insertText(text: string): void {
@@ -199,6 +211,7 @@ export class Composer {
   }
 
   beginEdit(entryId: string, body: string): void {
+    this.flushPendingDraft();
     this.editingEntryId = entryId;
     this.setMobileTagsOpen(false);
     this.cancelEditButton.hidden = false;
@@ -216,13 +229,18 @@ export class Composer {
     this.saveButton.setAttribute("aria-label", this.defaultSaveLabel());
     this.editor.setPlaceholder(t("composer.writePlaceholder"));
     if (clearEditor) {
-      this.editor.reset();
-      this.updateAvailability(false);
+      this.restoreDraft();
     }
   }
 
-  setDate(_dateText: string, state: "当下" | "曾经" | "未来", editable: boolean): void {
+  setDate(
+    _dateText: string,
+    state: "当下" | "曾经" | "未来",
+    editable: boolean,
+    dateKey?: string,
+  ): void {
     if (this.editingEntryId) this.cancelEdit();
+    if (dateKey) this.useDraftScope(`daily:${dateKey}`);
     this.editable = editable;
     this.editor.setEditable(editable);
     this.toolbarButtons.forEach((button) => {
@@ -251,12 +269,14 @@ export class Composer {
 
     this.saveButton.disabled = true;
     try {
-      if (this.editingEntryId) {
+      const wasEditing = this.editingEntryId !== null;
+      if (wasEditing && this.editingEntryId) {
         await this.options.onUpdate(this.editingEntryId, body);
       } else {
         await this.options.onSave(body);
       }
-      this.clear();
+      if (wasEditing) this.cancelEdit();
+      else this.clear();
       this.closeMobileSheet();
     } catch (error) {
       new Notice(error instanceof Error ? error.message : t("composer.saveFailed"));
@@ -287,11 +307,6 @@ export class Composer {
 
   private createLongform(): void {
     const body = this.editor.value.trim();
-    if (!body) {
-      new Notice(t("composer.longformNeedsBody"));
-      this.editor.focus();
-      return;
-    }
     this.options.onCreateLongform(body);
   }
 
@@ -673,6 +688,46 @@ export class Composer {
   private updateAvailability(hasContent: boolean): void {
     this.el.toggleAttribute("data-empty", !hasContent);
     this.saveButton.disabled = !this.editable || !hasContent;
+  }
+
+  private useDraftScope(scope: string): void {
+    if (scope === this.draftScope) return;
+    this.flushPendingDraft();
+    this.draftScope = scope;
+    this.restoreDraft();
+  }
+
+  private restoreDraft(): void {
+    if (!this.draftScope || this.editingEntryId) return;
+    const draft = this.options.drafts?.get(this.draftScope) ?? "";
+    if (this.editor.value !== draft) this.editor.restore(draft);
+    this.updateAvailability(this.editor.hasContent);
+  }
+
+  private persistDraft(body: string): void {
+    if (!this.draftScope || this.editingEntryId) return;
+    this.options.drafts?.set(this.draftScope, body);
+  }
+
+  private scheduleDraftPersist(): void {
+    if (!this.draftScope || this.editingEntryId) return;
+    this.cancelPendingDraft();
+    this.draftTimer = window.setTimeout(() => {
+      this.draftTimer = null;
+      this.persistDraft(this.editor.value);
+    }, 120);
+  }
+
+  private flushPendingDraft(): void {
+    if (this.draftTimer === null) return;
+    this.cancelPendingDraft();
+    this.persistDraft(this.editor.value);
+  }
+
+  private cancelPendingDraft(): void {
+    if (this.draftTimer === null) return;
+    window.clearTimeout(this.draftTimer);
+    this.draftTimer = null;
   }
 
   private defaultSaveLabel(): string {

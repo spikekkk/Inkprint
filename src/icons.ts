@@ -1,8 +1,7 @@
 export const INKPRINT_ICON = `
 <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <path d="M12 2.75c2.4 3.3 6.25 6.18 6.25 10.28A6.25 6.25 0 0 1 12 19.28a6.25 6.25 0 0 1-6.25-6.25C5.75 8.93 9.6 6.05 12 2.75Z" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/>
-  <path d="M12 8.15v5.9" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/>
-  <circle cx="12" cy="16.35" r="1.1" fill="currentColor"/>
-  <path d="M8.25 21.25h7.5" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/>
+  <path d="M6.1 3.2h8.4l3.4 3.4v13.3a1 1 0 0 1-1 1H6.1a1 1 0 0 1-1-1V4.2a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/>
+  <path d="M14.35 3.45v3.15h3.2" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"/>
+  <path d="M11.75 9.35c1.15 1.62 2.65 2.75 2.65 4.45a2.65 2.65 0 1 1-5.3 0c0-1.7 1.5-2.83 2.65-4.45Z" fill="currentColor"/>
 </svg>
 `;

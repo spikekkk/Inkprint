@@ -9,12 +9,17 @@ import {
 } from "obsidian";
 import {
   extractEntryImageTargets,
+  isLongEntryBody,
   stripEntryTags,
 } from "../domain/entryDisplay";
 import { shouldEmbedAttachment } from "../domain/attachments";
 import { createEntryId, createRandomSuffix } from "../domain/ids";
 import type { DailyEntry } from "../domain/types";
 import { getIntlLocale, t } from "../i18n";
+import {
+  createComposerDraftStore,
+  type ComposerDraftStore,
+} from "../services/ComposerDraftStore";
 import { createEntryShareImage } from "../services/ShareImageService";
 import { listMarkdownFilesInFolder } from "../services/VaultFiles";
 import type { InkprintSettings } from "../settings/defaults";
@@ -29,6 +34,7 @@ import { Composer } from "./Composer";
 import { FutureTaskModal } from "./FutureTaskModal";
 import { getJournalLayout } from "./JournalLayout";
 import { LongformModal } from "./LongformModal";
+import { openLongformInNativeEditor } from "./LongformHandoff";
 import { RelationPanel } from "./RelationPanel";
 import {
   RelationPickerModal,
@@ -52,6 +58,7 @@ export class JournalPage {
   private mobileCalendarExpanded = false;
   private readonly timelineComponents = new Set<Component>();
   private readonly relationPanel: RelationPanel;
+  private readonly drafts: ComposerDraftStore;
 
   constructor(
     private readonly shell: AppShell,
@@ -62,12 +69,14 @@ export class JournalPage {
     this.monthIndex = today.getMonth();
     this.selectedDateKey = dateKey(today);
     this.relationPanel = new RelationPanel(shell);
+    this.drafts = createComposerDraftStore(shell.options.app);
   }
 
   dispose(): void {
     this.shell.setComposerFocusHandler(null);
     this.composer?.destroy();
     this.composer = null;
+    this.drafts.dispose();
     this.clearTimelineComponents();
   }
 
@@ -130,6 +139,7 @@ export class JournalPage {
       onCreateLongform: (body) => this.openLongformModal(body),
       onInsertAttachment: (file) => this.insertAttachment(file),
       resolveImage: (path) => this.resolveImagePath(path),
+      drafts: this.drafts,
     });
     this.shell.setComposerFocusHandler(() => this.scrollComposerIntoView());
     this.checkboxHost = container.createDiv({ cls: "zss-checkbox-section" });
@@ -399,6 +409,7 @@ export class JournalPage {
       isToday ? `${t("journal.today")} · ${dateText}` : dateText,
       isToday ? "当下" : isPast ? "曾经" : "未来",
       isToday,
+      this.selectedDateKey,
     );
     this.pageTitleHost?.setText(
       isToday ? t("journal.today") : isPast ? t("journal.past") : t("journal.future"),
@@ -473,6 +484,8 @@ export class JournalPage {
       const body = stripEntryTags(entry.body, entry.tags);
       if (body) {
         const bodyEl = item.createDiv({ cls: "zss-entry-body markdown-rendered" });
+        const collapsible = isLongEntryBody(body);
+        if (collapsible) bodyEl.addClass("is-collapsible");
         const component = new Component();
         component.load();
         this.timelineComponents.add(component);
@@ -486,6 +499,23 @@ export class JournalPage {
           bodyEl.empty();
           bodyEl.createEl("p", { text: body });
         });
+        if (collapsible) {
+          const toggle = item.createEl("button", {
+            cls: "zss-entry-expand",
+            text: t("journal.expandEntry"),
+            attr: {
+              type: "button",
+              "aria-expanded": "false",
+            },
+          });
+          toggle.addEventListener("click", () => {
+            const expanded = bodyEl.classList.toggle("is-expanded");
+            toggle.setText(
+              t(expanded ? "journal.collapseEntry" : "journal.expandEntry"),
+            );
+            toggle.setAttribute("aria-expanded", String(expanded));
+          });
+        }
       }
       if (entry.tags.length) {
         const tags = item.createDiv({ cls: "zss-entry-tags" });
@@ -768,29 +798,33 @@ export class JournalPage {
       this.settings.longformFolder,
       (folder) => this.shell.options.services.longform.findTemplate(folder)?.path ?? null,
       async (title, folder) => {
-      const now = new Date();
-      const sourceEntryId = createEntryId(now, createRandomSuffix());
-      const createdAt = localTimestamp(now);
-      const result = await this.shell.options.services.longform.create({
-        title,
-        body,
-        sourceEntryId,
-        journalDay: this.selectedDateKey,
-        folder,
-      });
-      await this.shell.options.services.daily.append(this.selectedDateKey, {
-        entryId: sourceEntryId,
-        createdAt,
-        body: `${t("journal.longformEntry", { title })}\n\n${result.link}`,
-        tags: [t("journal.longformMeta")],
-        kind: "longform-ref",
-        longformPath: result.path,
-      });
-      this.entriesByDay.delete(this.selectedDateKey);
-      this.composer?.clear();
-      await this.showSelectedDay();
-      void this.shell.invalidatePage("vault");
-      new Notice(t("journal.longformCreated"));
+        const now = new Date();
+        const sourceEntryId = createEntryId(now, createRandomSuffix());
+        const createdAt = localTimestamp(now);
+        const result = await this.shell.options.services.longform.create({
+          title,
+          body,
+          sourceEntryId,
+          journalDay: this.selectedDateKey,
+          folder,
+        });
+        await this.shell.options.services.daily.append(this.selectedDateKey, {
+          entryId: sourceEntryId,
+          createdAt,
+          body: `${t("journal.longformEntry", { title })}\n\n${result.link}`,
+          tags: [t("journal.longformMeta")],
+          kind: "longform-ref",
+          longformPath: result.path,
+        });
+        this.entriesByDay.delete(this.selectedDateKey);
+        this.composer?.clear();
+        await this.showSelectedDay();
+        void this.shell.invalidatePage("vault");
+        await openLongformInNativeEditor(
+          this.shell.options.app,
+          result.path,
+        );
+        new Notice(t("journal.longformCreated"));
       },
     ).open();
   }

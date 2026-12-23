@@ -9,8 +9,9 @@ Inkprint is a mobile-first daily journal plugin for Obsidian. It brings quick ca
 ## Features
 
 - Write daily entries directly beneath the calendar date.
-- Reuse Obsidian's Daily Notes core plugin path, date format, existing files, and template when available; Inkprint's folder and template settings act as fallbacks.
-- Resolve Obsidian `{{date}}` and common Templater date expressions from the selected daily date, fill empty date-type properties, and repair notes opened from Obsidian's own Daily Notes calendar.
+- Keep in-progress quick captures as local, per-day drafts so reopening or refreshing the view does not lose text.
+- Follow Obsidian's Daily Notes core plugin folder, date format, template, and existing files without a separate Inkprint fallback.
+- Create only missing daily notes from the configured template, resolving Obsidian's `{{date}}`, `{{time}}`, and `{{title}}` placeholders for the selected date. Existing notes and their properties are left untouched.
 - Edit a saved entry in place without changing its timestamp or block ID.
 - Press `Enter` to save and `Shift+Enter` for a new line, with IME composition handled safely.
 - Turn any entry into a collectible PNG share card saved to `Attachments/`. Cards support playful, soft-line, and clean styles, an optional ink-drop character, customizable footer text, and a locally generated QR code.
@@ -21,7 +22,7 @@ Inkprint is a mobile-first daily journal plugin for Obsidian. It brings quick ca
 - Attach any file from the composer. Images show thumbnails, while PDFs, audio, video, and other files follow Obsidian's attachment path and link settings.
 - Pick dates with today, tomorrow, 7-day, 30-day shortcuts, or a full month calendar.
 - On mobile, show the selected week by default and pull down the calendar handle to reveal the full month.
-- Create a standalone long-form note in any folder and apply that folder's template automatically.
+- Switch from quick capture to deep writing with the current draft or a blank note. Deep writing creates a standalone Markdown file from the selected folder's template, preserves template properties and core date placeholders, keeps a Daily return link, and opens immediately in Obsidian's native editor.
 - Browse related entries by tag and search across the workspace.
 - Browse folders and notes in the vault overview, detect templates, rename folders, and create or edit Markdown files. Deletion uses Obsidian's native confirmation and trash settings.
 - Share the same page state between the desktop sidebar and the mobile drawer.
@@ -30,11 +31,11 @@ Inkprint is a mobile-first daily journal plugin for Obsidian. It brings quick ca
 
 ## Where your data lives
 
-When Obsidian's Daily Notes core plugin is enabled, Inkprint follows its configured folder, date format, and template. The fallback settings are:
+Inkprint requires Obsidian's Daily Notes core plugin and follows its configured folder, date format, and template. There is no separate Inkprint daily-note path fallback:
 
 | Content | Default path |
 | --- | --- |
-| Daily entries | `Daily/YYYY-MM-DD.md` |
+| Daily entries | The folder and date format configured in Obsidian Daily Notes |
 | Long-form notes | `Longform/<title>.md` |
 | Book index | `Books/` |
 
@@ -96,11 +97,13 @@ Inkprint 是一个移动端优先的 Obsidian 日记插件。它把随手记录�
 ### 当前能力
 
 - 从日期下方直接写 Daily 记录。
-- 优先沿用 Obsidian 日记核心插件的路径、日期格式、已有文件与模板；Inkprint 的目录和模板设置只作为后备。
-- 按所选日历日期解析 Obsidian `{{date}}` 与常见 Templater 日期表达式，补齐空着的日期类属性；从 Obsidian 自带日历打开的日记也会自动修正。
+- 未发送的快记会按日期保存为本地草稿，刷新视图或重新打开后仍可恢复。
+- 只跟随 Obsidian 日记核心插件配置的目录、日期格式、模板与已有文件，不使用单独的 Inkprint 日记路径后备。
+- 仅在日记文件缺失时按配置模板创建，并按所选日期解析 Obsidian 的 `{{date}}`、`{{time}}`、`{{title}}`；已有日记及其属性不会被改写。
 - 已发送的 Inkprint 记录可回到输入框原位编辑，保持时间与块 ID 不变。
 - `Enter` 保存记录，`Shift+Enter` 插入换行，并兼容中文输入法组合状态。
 - 将任意记录生成带小墨滴角色、手绘线条和品牌宣言的收藏式 PNG 分享卡，保存到 `Attachments/`。
+- 快记可一键切换到深写：携带当前草稿或从空白开始，按目标文件夹模板创建独立 Markdown，保留模板属性与 Obsidian 日期变量，在 Daily 保留返回入口，并立即交给 Obsidian 原生编辑器继续写作。
 - 分享卡支持俏皮墨滴、轻柔线条和极简文字三种风格；底部署名与本地生成二维码可自定义，二维码默认指向 Inkprint 仓库。
 - 从来日清单新建标准 Markdown 待办，并直接勾选回写。
 - 在来日清单中按本周、本月或全部查看完成率与逾期情况。

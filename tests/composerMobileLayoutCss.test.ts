@@ -5,6 +5,15 @@ import { describe, expect, it } from "vitest";
 const styles = readFileSync(resolve(process.cwd(), "styles.css"), "utf8");
 
 describe("composer mobile toolbar layout", () => {
+  it("bounds the desktop quick-capture editor and scrolls long drafts internally", () => {
+    const desktopEditor =
+      styles.match(/\.zss-composer-editor-host\s*\{([^}]*)\}/s)?.[1] ?? "";
+
+    expect(desktopEditor).toContain("max-height: 320px;");
+    expect(desktopEditor).toContain("overflow-y: auto;");
+    expect(desktopEditor).toContain("overscroll-behavior: contain;");
+  });
+
   it("lets the send button size to its label instead of a fixed width", () => {
     expect(styles).toMatch(
       /\.zss-send-button\s*\{[^}]*min-width:\s*0;[^}]*width:\s*max-content;/s,
