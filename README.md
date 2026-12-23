@@ -10,7 +10,7 @@ Inkprint is a mobile-first daily journal plugin for Obsidian. It brings quick ca
 
 - Write daily entries directly beneath the calendar date.
 - Keep in-progress quick captures as local, per-day drafts so reopening or refreshing the view does not lose text.
-- Follow Obsidian's Daily Notes core plugin folder, date format, template, and existing files without a separate Inkprint fallback.
+- Follow Obsidian's Daily Notes core plugin folder, date format, template, and existing files when configured. If it is unavailable, use Inkprint's configurable own folder, which defaults to `Inkprint/`.
 - Create only missing daily notes from the configured template, resolving Obsidian's `{{date}}`, `{{time}}`, and `{{title}}` placeholders for the selected date. Existing notes and their properties are left untouched.
 - Edit a saved entry in place without changing its timestamp or block ID.
 - Press `Enter` to save and `Shift+Enter` for a new line, with IME composition handled safely.
@@ -31,11 +31,11 @@ Inkprint is a mobile-first daily journal plugin for Obsidian. It brings quick ca
 
 ## Where your data lives
 
-Inkprint requires Obsidian's Daily Notes core plugin and follows its configured folder, date format, and template. There is no separate Inkprint daily-note path fallback:
+When Obsidian's Daily Notes core plugin is configured, Inkprint follows its folder, date format, and template. Otherwise it uses the Inkprint folder setting and creates that folder plus the missing daily note on the first save:
 
 | Content | Default path |
 | --- | --- |
-| Daily entries | The folder and date format configured in Obsidian Daily Notes |
+| Daily entries | Obsidian Daily Notes when configured, otherwise `Inkprint/YYYY-MM-DD.md` |
 | Long-form notes | `Longform/<title>.md` |
 | Book index | `Books/` |
 
@@ -98,7 +98,7 @@ Inkprint 是一个移动端优先的 Obsidian 日记插件。它把随手记录�
 
 - 从日期下方直接写 Daily 记录。
 - 未发送的快记会按日期保存为本地草稿，刷新视图或重新打开后仍可恢复。
-- 只跟随 Obsidian 日记核心插件配置的目录、日期格式、模板与已有文件，不使用单独的 Inkprint 日记路径后备。
+- Obsidian 日记核心插件已配置时，沿用它的目录、日期格式、模板与已有文件；未配置或禁用时，使用 Inkprint 自己的可配置目录，默认是 `Inkprint/`。
 - 仅在日记文件缺失时按配置模板创建，并按所选日期解析 Obsidian 的 `{{date}}`、`{{time}}`、`{{title}}`；已有日记及其属性不会被改写。
 - 已发送的 Inkprint 记录可回到输入框原位编辑，保持时间与块 ID 不变。
 - `Enter` 保存记录，`Shift+Enter` 插入换行，并兼容中文输入法组合状态。

@@ -39,9 +39,9 @@ export function defaultComposerTags(forceEnglish = false): string[] {
 
 export const DEFAULT_SETTINGS: InkprintSettings = {
   language: "auto",
-  dailyFolder: "Daily",
+  dailyFolder: "Inkprint",
   dailyHeading: getIntlLocale() === "en" ? "## Journal" : "## 记录",
-  dailyTemplate: "Template/Daily.md",
+  dailyTemplate: "",
   booksFolder: "Books",
   longformFolder: "Longform",
   templatesFolder: "Template",

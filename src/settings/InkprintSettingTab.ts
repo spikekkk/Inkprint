@@ -49,6 +49,11 @@ export class InkprintSettingTab extends PluginSettingTab {
         type: "group",
         heading: t("settings.group.storage"),
         items: [
+          this.folder(
+            "dailyFolder",
+            t("settings.dailyFolder"),
+            t("settings.dailyFolderDesc"),
+          ),
           this.text("dailyHeading", t("settings.dailyHeading"), t("settings.dailyHeadingDesc")),
           this.folder(
             "templatesFolder",

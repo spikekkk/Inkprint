@@ -315,7 +315,7 @@ describe("DailyNoteService", () => {
     });
   });
 
-  it("does not fall back to Inkprint settings when Obsidian Daily Notes is disabled", async () => {
+  it("uses Inkprint's own folder when Obsidian Daily Notes is disabled", async () => {
     const app = {
       internalPlugins: {
         getPluginById: vi.fn(() => ({
@@ -333,7 +333,66 @@ describe("DailyNoteService", () => {
 
     await expect(
       resolveDailyNoteSettings(app, vault),
-    ).resolves.toBeNull();
+    ).resolves.toEqual({
+      folder: "Inkprint",
+      format: "YYYY-MM-DD",
+      template: "",
+    });
+  });
+
+  it("uses the custom Inkprint fallback folder when Obsidian is not configured", async () => {
+    const vault = {} as Vault;
+
+    await expect(
+      resolveDailyNoteSettings(undefined, vault, {
+        dailyFolder: "Journal",
+        dailyTemplate: "",
+      }),
+    ).resolves.toEqual({
+      folder: "Journal",
+      format: "YYYY-MM-DD",
+      template: "",
+    });
+  });
+
+  it("auto-creates the Inkprint fallback directory and daily note on first save", async () => {
+    const createdFile = { path: "Inkprint/2026-11-22.md" };
+    const createFolder = vi.fn(async () => undefined);
+    const create = vi.fn(async () => createdFile);
+    const append = vi.fn(async () => undefined);
+    const vault = {
+      getFileByPath: vi.fn(() => null),
+      getAbstractFileByPath: vi.fn(() => null),
+      createFolder,
+      create,
+      append,
+    } as unknown as Vault;
+    const settings = await resolveDailyNoteSettings(undefined, vault);
+    expect(settings).toEqual({
+      folder: "Inkprint",
+      format: "YYYY-MM-DD",
+      template: "",
+    });
+    const service = new DailyNoteService(vault, {
+      dailyFolder: settings!.folder,
+      dailyHeading: "",
+      dailyFormat: settings!.format,
+      dailyTemplate: settings!.template,
+    });
+
+    await service.append("2026-11-22", {
+      entryId: "entry-20261122-101500-a1b2",
+      createdAt: "2026-11-22T10:15:00+08:00",
+      body: "自动建立专属日记目录。",
+      tags: [],
+    });
+
+    expect(createFolder).toHaveBeenCalledWith("Inkprint");
+    expect(create).toHaveBeenCalledWith("Inkprint/2026-11-22.md", "");
+    expect(append).toHaveBeenCalledWith(
+      createdFile,
+      expect.stringContaining("自动建立专属日记目录。"),
+    );
   });
 
   it("treats an enabled Daily Notes plugin with default options as native", async () => {

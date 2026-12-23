@@ -10,7 +10,7 @@ describe("settings", () => {
       composerTags: [],
       }),
     ).toMatchObject({
-      dailyFolder: "Daily",
+      dailyFolder: "Inkprint",
       language: "auto",
       dailyHeading: "## 记录",
       weekStartsOn: "monday",

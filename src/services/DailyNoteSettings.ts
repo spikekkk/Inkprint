@@ -5,9 +5,11 @@ import {
   type Vault,
 } from "obsidian";
 import type { Moment } from "moment";
+import type { InkprintSettings } from "../settings/defaults";
 
 const DAILY_NOTES_PLUGIN_ID = "daily-notes";
 export const DEFAULT_DAILY_NOTE_FORMAT = "YYYY-MM-DD";
+export const DEFAULT_INKPRINT_DAILY_FOLDER = "Inkprint";
 type MomentFactory = (
   input?: Date | string,
   format?: string,
@@ -41,12 +43,35 @@ type DailyNotesRuntime =
 export async function resolveDailyNoteSettings(
   app: App | undefined,
   vault: Vault,
-): Promise<ResolvedDailyNoteSettings | null> {
+  fallback?: Pick<InkprintSettings, "dailyFolder" | "dailyTemplate">,
+): Promise<ResolvedDailyNoteSettings> {
   const runtime = readRuntimeDailyNoteSettings(app);
-  if (runtime === "disabled") return null;
+  if (runtime === "disabled") return inkprintFallback(vault, fallback);
   if (runtime) return runtime;
 
-  return readDailyNotesConfigFile(vault);
+  return (await readDailyNotesConfigFile(vault)) ??
+    inkprintFallback(vault, fallback);
+}
+
+function inkprintFallback(
+  vault: Vault,
+  fallback?: Pick<InkprintSettings, "dailyFolder" | "dailyTemplate">,
+): ResolvedDailyNoteSettings {
+  const configuredTemplate = normalizeOptionalPath(
+    fallback?.dailyTemplate ?? "",
+  );
+  return {
+    folder:
+      normalizeFolder(fallback?.dailyFolder ?? "") ||
+      DEFAULT_INKPRINT_DAILY_FOLDER,
+    format: DEFAULT_DAILY_NOTE_FORMAT,
+    template:
+      configuredTemplate &&
+      typeof vault.getFileByPath === "function" &&
+      vault.getFileByPath(configuredTemplate)
+        ? configuredTemplate
+        : "",
+  };
 }
 
 export function dailyNotePathForDate(
