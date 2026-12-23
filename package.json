@@ -1,6 +1,6 @@
 {
   "name": "inkprint",
-  "version": "0.1.18",
+  "version": "0.1.19",
   "description": "AI writes its own. I write mine. A local-first journal for human-authored notes.",
   "private": true,
   "type": "module",
