@@ -133,7 +133,7 @@ describe("Composer", () => {
     expect(host.querySelector(".zss-cm-task-checkbox")).toBeNull();
   });
 
-  it("uses Enter to save while Shift+Enter remains available for new lines", async () => {
+  it("keeps plain Enter for new lines and saves with Ctrl or Meta+Enter", async () => {
     const host = document.createElement("div");
     const onSave = vi.fn(async () => undefined);
     const composer = new Composer(host, {
@@ -145,18 +145,70 @@ describe("Composer", () => {
       onCreateLongform: vi.fn(),
       onInsertAttachment: vi.fn(),
     });
-    composer.insertText("回车发送");
+    const body = "第一行\n第二行\n第三行";
+    composer.insertText(body);
     const input = host.querySelector<HTMLElement>(".cm-content")!;
 
+    const plainEnter = new KeyboardEvent("keydown", {
+      key: "Enter",
+      bubbles: true,
+      cancelable: true,
+    });
+    input.dispatchEvent(plainEnter);
+    expect(onSave).not.toHaveBeenCalled();
+
     input.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Enter", shiftKey: true, bubbles: true }),
+      new KeyboardEvent("keydown", {
+        key: "Enter",
+        ctrlKey: true,
+        isComposing: true,
+        bubbles: true,
+      }),
     );
     expect(onSave).not.toHaveBeenCalled();
 
     input.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+      new KeyboardEvent("keydown", {
+        key: "Enter",
+        ctrlKey: true,
+        bubbles: true,
+      }),
     );
-    await vi.waitFor(() => expect(onSave).toHaveBeenCalledWith("回车发送"));
+    await vi.waitFor(() => expect(onSave).toHaveBeenCalledWith(body));
+  });
+
+  it("ignores repeated save shortcuts while a save is already in flight", async () => {
+    const host = document.createElement("div");
+    let finishSave: () => void = () => {};
+    const onSave = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finishSave = resolve;
+        }),
+    );
+    const composer = new Composer(host, {
+      tags: [],
+      onSave,
+      onUpdate: vi.fn(),
+      onOpenRelations: vi.fn(),
+      onOpenFutureTask: vi.fn(),
+      onCreateLongform: vi.fn(),
+      onInsertAttachment: vi.fn(),
+    });
+    composer.insertText("只保存一次");
+    const input = host.querySelector<HTMLElement>(".cm-content")!;
+    const shortcut = () =>
+      new KeyboardEvent("keydown", {
+        key: "Enter",
+        ctrlKey: true,
+        bubbles: true,
+      });
+
+    input.dispatchEvent(shortcut());
+    input.dispatchEvent(shortcut());
+
+    expect(onSave).toHaveBeenCalledTimes(1);
+    finishSave();
   });
 
   it("switches to update mode when editing an existing entry", async () => {
@@ -177,7 +229,11 @@ describe("Composer", () => {
     expect(host.querySelector('[aria-label="取消编辑"]')).not.toBeNull();
 
     host.querySelector<HTMLElement>(".cm-content")!.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+      new KeyboardEvent("keydown", {
+        key: "Enter",
+        ctrlKey: true,
+        bubbles: true,
+      }),
     );
     await vi.waitFor(() =>
       expect(onUpdate).toHaveBeenCalledWith("entry-old", "原来的记录"),

@@ -13,7 +13,7 @@ Inkprint is a mobile-first daily journal plugin for Obsidian. It brings quick ca
 - Follow Obsidian's Daily Notes core plugin folder, date format, template, and existing files when configured. If it is unavailable, use Inkprint's configurable own folder, which defaults to `Inkprint/`.
 - Create only missing daily notes from the configured template, resolving Obsidian's `{{date}}`, `{{time}}`, and `{{title}}` placeholders for the selected date. Existing notes and their properties are left untouched.
 - Edit a saved entry in place without changing its timestamp or block ID.
-- Press `Enter` to save and `Shift+Enter` for a new line, with IME composition handled safely.
+- Press `Enter` for a new line and `Cmd/Ctrl+Enter` to save, with IME composition handled safely.
 - Turn any entry into a collectible PNG share card saved to `Attachments/`. Cards support playful, soft-line, and clean styles, an optional ink-drop character, customizable footer text, and a locally generated QR code.
 - Create standard Markdown checkboxes from the future task list and toggle them directly in place.
 - Review completion rates and overdue tasks by week, month, or all time.
@@ -101,7 +101,7 @@ Inkprint 是一个移动端优先的 Obsidian 日记插件。它把随手记录�
 - Obsidian 日记核心插件已配置时，沿用它的目录、日期格式、模板与已有文件；未配置或禁用时，使用 Inkprint 自己的可配置目录，默认是 `Inkprint/`。
 - 仅在日记文件缺失时按配置模板创建，并按所选日期解析 Obsidian 的 `{{date}}`、`{{time}}`、`{{title}}`；已有日记及其属性不会被改写。
 - 已发送的 Inkprint 记录可回到输入框原位编辑，保持时间与块 ID 不变。
-- `Enter` 保存记录，`Shift+Enter` 插入换行，并兼容中文输入法组合状态。
+- `Enter` 插入换行，`Cmd/Ctrl+Enter` 保存记录，并兼容中文输入法组合状态。
 - 将任意记录生成带小墨滴角色、手绘线条和品牌宣言的收藏式 PNG 分享卡，保存到 `Attachments/`。
 - 快记可一键切换到深写：携带当前草稿或从空白开始，按目标文件夹模板创建独立 Markdown，保留模板属性与 Obsidian 日期变量，在 Daily 保留返回入口，并立即交给 Obsidian 原生编辑器继续写作。
 - 分享卡支持俏皮墨滴、轻柔线条和极简文字三种风格；底部署名与本地生成二维码可自定义，二维码默认指向 Inkprint 仓库。

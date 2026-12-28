@@ -49,6 +49,7 @@ export class Composer {
   private mobileOpenEpoch = 0;
   private draftScope: string | null = null;
   private draftTimer: number | null = null;
+  private saving = false;
 
   constructor(parent: HTMLElement, private readonly options: ComposerOptions) {
     this.el = parent.createEl("section", {
@@ -74,16 +75,16 @@ export class Composer {
       this.editor.focus();
     });
     this.editor.view.contentDOM.addEventListener("keydown", (event) => {
-      const submitModifier = (event.metaKey || event.ctrlKey) && event.key === "Enter";
-      const submitPlain =
+      const composing =
+        event.isComposing ||
+        event.keyCode === 229 ||
+        this.editor.view.composing;
+      const submitModifier =
         event.key === "Enter" &&
-        !event.shiftKey &&
-        !event.metaKey &&
-        !event.ctrlKey &&
+        (event.metaKey || event.ctrlKey) &&
         !event.altKey &&
-        !event.isComposing &&
-        !this.editor.view.composing;
-      if (submitModifier || submitPlain) {
+        !composing;
+      if (submitModifier) {
         event.preventDefault();
         event.stopPropagation();
         void this.save();
@@ -149,7 +150,7 @@ export class Composer {
       attr: {
         type: "button",
         "aria-label": this.defaultSaveLabel(),
-        "aria-keyshortcuts": "Enter Meta+Enter Control+Enter",
+        "aria-keyshortcuts": "Meta+Enter Control+Enter",
       },
     });
     const saveIcon = this.saveButton.createSpan({ cls: "zss-send-icon" });
@@ -259,7 +260,7 @@ export class Composer {
   }
 
   private async save(): Promise<void> {
-    if (!this.editable) return;
+    if (!this.editable || this.saving) return;
     const body = this.editor.value.trim();
     if (!body) {
       new Notice(t("composer.empty"));
@@ -267,6 +268,7 @@ export class Composer {
       return;
     }
 
+    this.saving = true;
     this.saveButton.disabled = true;
     try {
       const wasEditing = this.editingEntryId !== null;
@@ -281,6 +283,7 @@ export class Composer {
     } catch (error) {
       new Notice(error instanceof Error ? error.message : t("composer.saveFailed"));
     } finally {
+      this.saving = false;
       this.updateAvailability(this.editor.hasContent);
       if (!Platform.isMobile || this.mobileLayer?.classList.contains("is-open")) {
         this.focusSoon();
