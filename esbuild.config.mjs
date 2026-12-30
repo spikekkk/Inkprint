@@ -4,6 +4,7 @@ import process from "node:process";
 
 const production = process.argv[2] === "production";
 const nodeBuiltins = builtinModules.flatMap((name) => [name, `node:${name}`]);
+const outfile = process.env.INKPRINT_OUTFILE || "main.js";
 
 const context = await esbuild.context({
   banner: { js: "/* Inkprint | GPL-3.0 */" },
@@ -30,7 +31,7 @@ const context = await esbuild.context({
   logLevel: "info",
   sourcemap: production ? false : "inline",
   treeShaking: true,
-  outfile: "main.js"
+  outfile
 });
 
 if (production) {
