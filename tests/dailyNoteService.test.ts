@@ -6,7 +6,6 @@ import {
   dailyNotePathForDate,
   resolveDailyNoteSettings,
 } from "../src/services/DailyNoteSettings";
-import { serializeDailyEntry } from "../src/domain/dailyEntry";
 
 describe("DailyNoteService", () => {
   it("creates the Daily note and appends an atomic entry", async () => {
@@ -60,14 +59,18 @@ describe("DailyNoteService", () => {
   });
 
   it("updates an existing entry in place while preserving its block id", async () => {
-    const markdown = serializeDailyEntry({
-      entryId: "entry-20261121-101500-a1b2",
-      createdAt: "2026-11-21T10:15:00+08:00",
-      body: "旧内容",
-      tags: ["旧标签"],
-    });
+    let markdown = [
+      "- 10:15 #旧标签",
+      "  旧内容",
+      '  %% journal-meta: {"entryId":"entry-20261121-101500-a1b2","createdAt":"2026-11-21T10:15:00+08:00","kind":"note"} %%',
+      "  ^entry-20261121-101500-a1b2",
+      "",
+    ].join("\n");
     const file = { path: "Daily/2026-11-21.md" };
-    const process = vi.fn(async (_file, update: (value: string) => string) => update(markdown));
+    const process = vi.fn(async (_file, update: (value: string) => string) => {
+      markdown = update(markdown);
+      return markdown;
+    });
     const vault = {
       getFileByPath: vi.fn(() => file),
       process,
@@ -93,6 +96,9 @@ describe("DailyNoteService", () => {
         tags: ["新标签"],
       }),
     );
+    expect(markdown).toContain("- 10:15 更新后的内容 #新标签\n");
+    expect(markdown).not.toContain("- 10:15 #新标签\n");
+    expect(markdown).toContain("^entry-20261121-101500-a1b2");
   });
 
   it("reuses Obsidian Daily Notes settings, paths, and existing files", async () => {

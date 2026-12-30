@@ -16,16 +16,18 @@ export interface DailyEntryParseOptions {
 
 export function serializeDailyEntry(input: DailyEntryInput): string {
   const time = extractTime(input.createdAt);
-  const tags = input.tags
+  const tagNames = input.tags
     .map((tag) => tag.trim().replace(/^#+/, ""))
-    .filter(Boolean)
-    .map((tag) => `#${tag}`);
-  const header = [`- ${time}`, ...tags].join(" ");
-  const body = input.body
+    .filter(Boolean);
+  const tags = tagNames.map((tag) => `#${tag}`);
+  const content = stripBodyTags(input.body, tagNames)
     .replace(/\r\n?/g, "\n")
     .trim()
-    .split("\n")
-    .map((line) => `  ${line}`)
+    .split("\n");
+  const [firstLine = "", ...continuationLines] = content;
+  const header = [`- ${time}`, firstLine, ...tags].filter(Boolean).join(" ");
+  const continuation = continuationLines
+    .map((line) => (line ? `  ${line}` : ""))
     .join("\n");
   const metadata = {
     entryId: input.entryId,
@@ -38,7 +40,7 @@ export function serializeDailyEntry(input: DailyEntryInput): string {
     ...(input.bookId ? { bookId: input.bookId } : {}),
   };
 
-  return `${header}\n${body}\n  ${META_PREFIX}${JSON.stringify(metadata)}${META_SUFFIX}\n  ^${input.entryId}\n`;
+  return `${header}\n${continuation ? `${continuation}\n` : ""}  ${META_PREFIX}${JSON.stringify(metadata)}${META_SUFFIX}\n  ^${input.entryId}\n`;
 }
 
 export function parseDailyEntries(
@@ -96,20 +98,11 @@ export function replaceDailyEntry(
   let endLine = -1;
 
   for (let index = 0; index < lines.length; index += 1) {
-    if (!/^- (\d{2}:\d{2})(?:\s|$)/.test(lines[index])) continue;
-    let cursor = index + 1;
-    for (; cursor < lines.length; cursor += 1) {
-      const idMatch = /^\s+\^([A-Za-z0-9-]+)\s*$/.exec(lines[cursor]);
-      if (idMatch) {
-        if (idMatch[1] === entryId) {
-          startLine = index;
-          endLine = cursor;
-        }
-        break;
-      }
-      if (!lines[cursor].startsWith("  ")) break;
-    }
-    if (startLine !== -1) break;
+    const native = parseNativeEntry(lines, index);
+    if (!native || native.entry.entryId !== entryId) continue;
+    startLine = index;
+    endLine = native.endLine;
+    break;
   }
 
   if (startLine === -1 || endLine === -1) {
@@ -144,9 +137,12 @@ function parseNativeEntry(
   const header = /^- (\d{2}:\d{2})(.*)$/.exec(lines[startLine]);
   if (!header) return null;
 
-  const bodyLines: string[] = [];
+  const tags = Array.from(header[2].matchAll(/#([^\s#]+)/g), (match) => match[1]);
+  const firstContent = stripBodyTags(header[2], tags).trim();
+  const bodyLines: string[] = firstContent ? [firstContent] : [];
   let metadataLine: string | null = null;
   let blockId: string | null = null;
+  let pendingBlankLines = 0;
   let cursor = startLine + 1;
 
   for (; cursor < lines.length; cursor += 1) {
@@ -160,7 +156,13 @@ function parseNativeEntry(
       metadataLine = line.trim();
       continue;
     }
+    if (!line.trim()) {
+      pendingBlankLines += 1;
+      continue;
+    }
     if (!line.startsWith("  ")) break;
+    bodyLines.push(...Array.from({ length: pendingBlankLines }, () => ""));
+    pendingBlankLines = 0;
     bodyLines.push(line.slice(2));
   }
 
@@ -177,7 +179,6 @@ function parseNativeEntry(
     return null;
   }
 
-  const tags = Array.from(header[2].matchAll(/#([^\s#]+)/g), (match) => match[1]);
   return {
     endLine: cursor,
     entry: {
@@ -185,7 +186,7 @@ function parseNativeEntry(
       blockId,
       createdAt: typeof metadata.createdAt === "string" ? metadata.createdAt : "",
       ...(typeof metadata.editedAt === "string" ? { editedAt: metadata.editedAt } : {}),
-      body: bodyLines.join("\n").trim(),
+      body: restoreBodyTags(bodyLines.join("\n").trim(), tags),
       tags,
       kind: isEntryKind(metadata.kind) ? metadata.kind : "note",
       ...(typeof metadata.taskId === "string" ? { taskId: metadata.taskId } : {}),
@@ -197,6 +198,30 @@ function parseNativeEntry(
       source: "inkprint",
     },
   };
+}
+
+function stripBodyTags(body: string, tags: readonly string[]): string {
+  let result = body;
+  for (const tag of new Set(tags)) {
+    const escaped = tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    result = result.replace(
+      new RegExp(`(^|[ \\t])#${escaped}(?=\\s|$)`, "gu"),
+      "$1",
+    );
+  }
+  return result.replace(/[ \t]+$/gm, "");
+}
+
+function restoreBodyTags(body: string, tags: readonly string[]): string {
+  let result = body;
+  for (const tag of new Set(tags)) {
+    const escaped = tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (new RegExp(`(^|[ \\t])#${escaped}(?=\\s|$)`, "u").test(result)) {
+      continue;
+    }
+    result = result ? `${result} #${tag}` : `#${tag}`;
+  }
+  return result;
 }
 
 function parseLegacyEntry(

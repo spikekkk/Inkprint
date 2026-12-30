@@ -17,10 +17,58 @@ describe("daily entry", () => {
       taskId: "organize-goals",
     });
 
-    expect(markdown).toContain("- 10:15 #此刻的心情 #产品设计");
-    expect(markdown).toContain("  今天先写下一句话。\n  第二行继续。");
+    expect(markdown).toContain("- 10:15 今天先写下一句话。 #此刻的心情 #产品设计");
+    expect(markdown).toContain("\n  第二行继续。");
     expect(markdown).toContain('"taskId":"organize-goals"');
     expect(markdown).toContain("^entry-20261115-101500-a1b2");
+  });
+
+  it("keeps a casual record's first line beside its timestamp", () => {
+    const markdown = serializeDailyEntry({
+      entryId: "entry-20261229-223600-a1b2",
+      createdAt: "2026-12-29T22:36:00+08:00",
+      body: "天气不错\n出门走走",
+      tags: ["此刻"],
+    });
+
+    expect(markdown).toBe(
+      [
+        "- 22:36 天气不错 #此刻",
+        "  出门走走",
+        '  %% journal-meta: {"entryId":"entry-20261229-223600-a1b2","createdAt":"2026-12-29T22:36:00+08:00","kind":"note"} %%',
+        "  ^entry-20261229-223600-a1b2",
+        "",
+      ].join("\n"),
+    );
+  });
+
+  it("reads compact entries whose first line follows the timestamp", () => {
+    const markdown = [
+      "- 22:36 天气不错 #此刻",
+      "  出门走走",
+      '  %% journal-meta: {"entryId":"entry-20261229-223600-a1b2","createdAt":"2026-12-29T22:36:00+08:00","kind":"note"} %%',
+      "  ^entry-20261229-223600-a1b2",
+    ].join("\n");
+
+    expect(parseDailyEntries(markdown)).toEqual([
+      expect.objectContaining({
+        entryId: "entry-20261229-223600-a1b2",
+        createdAt: "2026-12-29T22:36:00+08:00",
+        body: "天气不错\n出门走走 #此刻",
+        tags: ["此刻"],
+      }),
+    ]);
+  });
+
+  it("stores an inline tag only once", () => {
+    const markdown = serializeDailyEntry({
+      entryId: "entry-20261229-223600-a1b2",
+      createdAt: "2026-12-29T22:36:00+08:00",
+      body: "天气不错 #此刻",
+      tags: ["此刻"],
+    });
+
+    expect(markdown.split("\n")[0]).toBe("- 22:36 天气不错 #此刻");
   });
 
   it("parses entries written by the plugin", () => {
@@ -30,7 +78,7 @@ describe("daily entry", () => {
       serializeDailyEntry({
         entryId: "entry-20261115-101500-a1b2",
         createdAt: "2026-11-15T10:15:00+08:00",
-        body: "今天先写下一句话。",
+        body: "今天先写下一句话。 #此刻的心情",
         tags: ["此刻的心情"],
       }).trimEnd(),
     ].join("\n");
@@ -39,7 +87,7 @@ describe("daily entry", () => {
       expect.objectContaining({
         entryId: "entry-20261115-101500-a1b2",
         createdAt: "2026-11-15T10:15:00+08:00",
-        body: "今天先写下一句话。",
+        body: "今天先写下一句话。 #此刻的心情",
         tags: ["此刻的心情"],
       }),
     ]);
