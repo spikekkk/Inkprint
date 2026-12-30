@@ -39,7 +39,7 @@ When Obsidian's Daily Notes core plugin is configured, Inkprint follows its fold
 | Long-form notes | `Longform/<title>.md` |
 | Book index | `Books/` |
 
-Daily entries contain readable text, hidden `journal-meta` metadata, and stable block IDs. Regular checkboxes remain standard Markdown so Obsidian's native search and other plugins can read them. Inkprint also recognizes the legacy Thino/Knomo formats `- HH:mm`, `- HH:mm:ss`, and `- [ ] HH:mm` without migrating or rewriting existing files.
+Daily entries stay compact plain Markdown with stable inline block IDs. Extra `journal-meta` metadata is added only for edited or structured entries, so ordinary notes do not show a metadata row in Obsidian. Regular checkboxes remain standard Markdown so Obsidian's native search and other plugins can read them. Inkprint also recognizes the legacy Thino/Knomo formats `- HH:mm`, `- HH:mm:ss`, and `- [ ] HH:mm` without migrating or rewriting existing files.
 
 ## Installation
 
@@ -130,7 +130,7 @@ Inkprint 是一个移动端优先的 Obsidian 日记插件。它把随手记录�
 | 长文 | `Longform/长文标题.md` |
 | 书籍索引 | `Books/` |
 
-Daily 记录包含可读正文、隐藏的 `journal-meta` 元数据和稳定块 ID。普通 checkbox 保持标准 Markdown 写法，可以被 Obsidian 原生搜索和其他插件读取。Inkprint 也会只读识别 Thino/Knomo 常见的 `- HH:mm`、`- HH:mm:ss` 和 `- [ ] HH:mm` 旧日记格式，无需迁移或改写原文件。
+Daily 记录保持紧凑的纯 Markdown 和稳定的内联块 ID。只有已编辑或带结构化信息的记录才附加 `journal-meta`，普通随笔不会在 Obsidian 正文中显示额外元数据行。普通 checkbox 保持标准 Markdown 写法，可以被 Obsidian 原生搜索和其他插件读取。Inkprint 也会只读识别 Thino/Knomo 常见的 `- HH:mm`、`- HH:mm:ss` 和 `- [ ] HH:mm` 旧日记格式，无需迁移或改写原文件。
 
 ### 手动安装
 

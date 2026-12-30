@@ -5,6 +5,8 @@ export { createEntryId, createRandomSuffix } from "./ids";
 
 const META_PREFIX = "%% journal-meta: ";
 const META_SUFFIX = " %%";
+const BLOCK_ID_SUFFIX = /\s+\^([A-Za-z0-9-]+)\s*$/u;
+const NATIVE_ENTRY_ID = /^entry-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})-[A-Za-z0-9]+$/u;
 const LEGACY_TIME_PATTERN = /^-\s+(\d{2}:\d{2}(?::\d{2})?)(?:\s+(.*))?$/u;
 const LEGACY_TASK_PATTERN =
   /^-\s+\[([ xX])\]\s+(\d{2}:\d{2}(?::\d{2})?)(?:\s+(.*))?$/u;
@@ -25,22 +27,32 @@ export function serializeDailyEntry(input: DailyEntryInput): string {
     .trim()
     .split("\n");
   const [firstLine = "", ...continuationLines] = content;
-  const header = [`- ${time}`, firstLine, ...tags].filter(Boolean).join(" ");
   const continuation = continuationLines
     .map((line) => (line ? `  ${line}` : ""))
     .join("\n");
-  const metadata = {
-    entryId: input.entryId,
-    createdAt: input.createdAt,
+  const extraMetadata = {
     ...(input.editedAt ? { editedAt: input.editedAt } : {}),
-    kind: input.kind ?? "note",
+    ...(input.kind && input.kind !== "note" ? { kind: input.kind } : {}),
     ...(input.taskId ? { taskId: input.taskId } : {}),
     ...(input.event ? { event: input.event } : {}),
     ...(input.longformPath ? { longformPath: input.longformPath } : {}),
     ...(input.bookId ? { bookId: input.bookId } : {}),
   };
+  const metadata =
+    Object.keys(extraMetadata).length > 0
+      ? { createdAt: input.createdAt, ...extraMetadata }
+      : null;
+  const header = [
+    `- ${time}`,
+    firstLine,
+    ...tags,
+    metadata ? `${META_PREFIX}${JSON.stringify(metadata)}${META_SUFFIX}` : "",
+    `^${input.entryId}`,
+  ]
+    .filter(Boolean)
+    .join(" ");
 
-  return `${header}\n${continuation ? `${continuation}\n` : ""}  ${META_PREFIX}${JSON.stringify(metadata)}${META_SUFFIX}\n  ^${input.entryId}\n`;
+  return `${header}\n${continuation ? `${continuation}\n` : ""}`;
 }
 
 export function parseDailyEntries(
@@ -137,11 +149,15 @@ function parseNativeEntry(
   const header = /^- (\d{2}:\d{2})(.*)$/.exec(lines[startLine]);
   if (!header) return null;
 
-  const tags = Array.from(header[2].matchAll(/#([^\s#]+)/g), (match) => match[1]);
-  const firstContent = stripBodyTags(header[2], tags).trim();
+  const parsedHeader = parseHeaderExtras(header[2]);
+  if (!parsedHeader) return null;
+  const tags = Array.from(parsedHeader.content.matchAll(/#([^\s#]+)/g), (match) => match[1]);
+  const firstContent = stripBodyTags(parsedHeader.content, tags).trim();
   const bodyLines: string[] = firstContent ? [firstContent] : [];
   let metadataLine: string | null = null;
-  let blockId: string | null = null;
+  let blockId = parsedHeader.blockId;
+  let metadata = parsedHeader.metadata;
+  let endLine = startLine;
   let pendingBlankLines = 0;
   let cursor = startLine + 1;
 
@@ -150,10 +166,12 @@ function parseNativeEntry(
     const idMatch = /^\s+\^([A-Za-z0-9-]+)\s*$/.exec(line);
     if (idMatch) {
       blockId = idMatch[1];
+      endLine = cursor;
       break;
     }
     if (line.startsWith("  %% journal-meta: ")) {
       metadataLine = line.trim();
+      endLine = cursor;
       continue;
     }
     if (!line.trim()) {
@@ -164,27 +182,31 @@ function parseNativeEntry(
     bodyLines.push(...Array.from({ length: pendingBlankLines }, () => ""));
     pendingBlankLines = 0;
     bodyLines.push(line.slice(2));
+    endLine = cursor;
   }
 
-  if (!blockId || !metadataLine) return null;
-
-  const metadataText = metadataLine.slice(
-    META_PREFIX.length,
-    metadataLine.length - META_SUFFIX.length,
-  );
-  let metadata: Record<string, unknown>;
-  try {
-    metadata = JSON.parse(metadataText) as Record<string, unknown>;
-  } catch {
-    return null;
+  if (metadataLine) {
+    const parsedMetadata = parseMetadata(
+      metadataLine.slice(META_PREFIX.length, metadataLine.length - META_SUFFIX.length),
+    );
+    if (!parsedMetadata) return null;
+    metadata = parsedMetadata;
   }
+  if (!blockId) return null;
+  if (!metadata && !NATIVE_ENTRY_ID.test(blockId)) return null;
+  metadata ??= {};
+  const createdAt =
+    typeof metadata.createdAt === "string"
+      ? metadata.createdAt
+      : createdAtFromEntryId(blockId);
+  if (!createdAt) return null;
 
   return {
-    endLine: cursor,
+    endLine,
     entry: {
       entryId: typeof metadata.entryId === "string" ? metadata.entryId : blockId,
       blockId,
-      createdAt: typeof metadata.createdAt === "string" ? metadata.createdAt : "",
+      createdAt,
       ...(typeof metadata.editedAt === "string" ? { editedAt: metadata.editedAt } : {}),
       body: restoreBodyTags(bodyLines.join("\n").trim(), tags),
       tags,
@@ -198,6 +220,52 @@ function parseNativeEntry(
       source: "inkprint",
     },
   };
+}
+
+interface ParsedHeaderExtras {
+  content: string;
+  blockId: string | null;
+  metadata: Record<string, unknown> | null;
+}
+
+function parseHeaderExtras(value: string): ParsedHeaderExtras | null {
+  let content = value;
+  let blockId: string | null = null;
+  const blockMatch = BLOCK_ID_SUFFIX.exec(content);
+  if (blockMatch) {
+    blockId = blockMatch[1];
+    content = content.slice(0, blockMatch.index);
+  }
+
+  let metadata: Record<string, unknown> | null = null;
+  const metadataStart = content.lastIndexOf(META_PREFIX);
+  if (metadataStart !== -1 && content.endsWith(META_SUFFIX)) {
+    metadata = parseMetadata(
+      content.slice(metadataStart + META_PREFIX.length, content.length - META_SUFFIX.length),
+    );
+    if (!metadata) return null;
+    content = content.slice(0, metadataStart);
+  }
+
+  return { content, blockId, metadata };
+}
+
+function parseMetadata(value: string): Record<string, unknown> | null {
+  try {
+    const parsed = JSON.parse(value) as unknown;
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function createdAtFromEntryId(entryId: string): string {
+  const match = NATIVE_ENTRY_ID.exec(entryId);
+  return match
+    ? `${match[1]}-${match[2]}-${match[3]}T${match[4]}:${match[5]}:${match[6]}`
+    : "";
 }
 
 function stripBodyTags(body: string, tags: readonly string[]): string {

@@ -1,5 +1,6 @@
 import { addIcon, Plugin, WorkspaceLeaf } from "obsidian";
 import { VIEW_TYPE_INKPRINT } from "./constants";
+import { inkprintEntrySyntaxExtension } from "./editor/entrySyntax";
 import { setLanguage, t } from "./i18n";
 import { INKPRINT_ICON } from "./icons";
 import { SettingsStore } from "./services/SettingsStore";
@@ -11,6 +12,7 @@ export default class InkprintPlugin extends Plugin {
 
   async onload(): Promise<void> {
     addIcon("inkprint", INKPRINT_ICON);
+    this.registerEditorExtension(inkprintEntrySyntaxExtension);
     this.settingsStore = new SettingsStore(this);
     const settings = await this.settingsStore.load();
     setLanguage(settings.language);

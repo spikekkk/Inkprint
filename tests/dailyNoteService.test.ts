@@ -96,9 +96,13 @@ describe("DailyNoteService", () => {
         tags: ["新标签"],
       }),
     );
-    expect(markdown).toContain("- 10:15 更新后的内容 #新标签\n");
+    expect(markdown).toContain(
+      "- 10:15 更新后的内容 #新标签 %% journal-meta:",
+    );
     expect(markdown).not.toContain("- 10:15 #新标签\n");
-    expect(markdown).toContain("^entry-20261121-101500-a1b2");
+    expect(markdown).toContain(" ^entry-20261121-101500-a1b2\n");
+    expect(markdown).not.toContain("\n  %% journal-meta:");
+    expect(markdown).not.toContain("\n  ^entry-");
   });
 
   it("reuses Obsidian Daily Notes settings, paths, and existing files", async () => {

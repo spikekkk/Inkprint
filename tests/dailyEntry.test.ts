@@ -21,6 +21,8 @@ describe("daily entry", () => {
     expect(markdown).toContain("\n  第二行继续。");
     expect(markdown).toContain('"taskId":"organize-goals"');
     expect(markdown).toContain("^entry-20261115-101500-a1b2");
+    expect(markdown).not.toContain("\n  %% journal-meta:");
+    expect(markdown).not.toContain("\n  ^entry-");
   });
 
   it("keeps a casual record's first line beside its timestamp", () => {
@@ -33,13 +35,26 @@ describe("daily entry", () => {
 
     expect(markdown).toBe(
       [
-        "- 22:36 天气不错 #此刻",
+        "- 22:36 天气不错 #此刻 ^entry-20261229-223600-a1b2",
         "  出门走走",
-        '  %% journal-meta: {"entryId":"entry-20261229-223600-a1b2","createdAt":"2026-12-29T22:36:00+08:00","kind":"note"} %%',
-        "  ^entry-20261229-223600-a1b2",
         "",
       ].join("\n"),
     );
+  });
+
+  it("reads a native entry with only an inline block id", () => {
+    const markdown =
+      "- 10:33 今天好累呀，终于明天要去交电脑了 ^entry-20261230-103318-e5ad4f64";
+
+    expect(parseDailyEntries(markdown)).toEqual([
+      expect.objectContaining({
+        entryId: "entry-20261230-103318-e5ad4f64",
+        blockId: "entry-20261230-103318-e5ad4f64",
+        createdAt: "2026-12-30T10:33:18",
+        body: "今天好累呀，终于明天要去交电脑了",
+        source: "inkprint",
+      }),
+    ]);
   });
 
   it("reads compact entries whose first line follows the timestamp", () => {
@@ -68,7 +83,9 @@ describe("daily entry", () => {
       tags: ["此刻"],
     });
 
-    expect(markdown.split("\n")[0]).toBe("- 22:36 天气不错 #此刻");
+    expect(markdown.split("\n")[0]).toBe(
+      "- 22:36 天气不错 #此刻 ^entry-20261229-223600-a1b2",
+    );
   });
 
   it("parses entries written by the plugin", () => {
@@ -86,7 +103,7 @@ describe("daily entry", () => {
     expect(parseDailyEntries(markdown)).toEqual([
       expect.objectContaining({
         entryId: "entry-20261115-101500-a1b2",
-        createdAt: "2026-11-15T10:15:00+08:00",
+        createdAt: "2026-11-15T10:15:00",
         body: "今天先写下一句话。 #此刻的心情",
         tags: ["此刻的心情"],
       }),
