@@ -9,6 +9,7 @@ import { summarizeTasks } from "../domain/taskSummary";
 import type { CheckboxCandidate } from "../services/CheckboxService";
 import type { AppShell } from "./AppShell";
 import { dateKey } from "./CalendarMonth";
+import { setPrimaryButtonContent } from "./PrimaryButton";
 import { t } from "../i18n";
 
 export class TaskPage {
@@ -29,9 +30,9 @@ export class TaskPage {
     copy.createEl("h1", { text: t("tasks.title") });
     copy.createSpan({ text: t("tasks.desc") });
     const add = new ButtonComponent(head)
-      .setButtonText(t("tasks.new"))
       .setCta()
       .setClass("zss-primary-button");
+    setPrimaryButtonContent(add.buttonEl, t("tasks.new"));
     add.onClick(() => this.openTaskCreator());
     this.addButton = add.buttonEl;
     this.creator = container.createEl("section", {

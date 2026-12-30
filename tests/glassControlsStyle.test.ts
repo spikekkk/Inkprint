@@ -77,7 +77,25 @@ describe("Craft content and Liquid Glass control layers", () => {
     expect(styles).toMatch(
       /\.zss-mobile-create\s*\{[^}]*position:\s*fixed;[^}]*border-radius:\s*50%;[^}]*background-image:\s*var\(--zss-glass-action-sheen\);/s,
     );
-    expect(styles).toMatch(/\.zss-send-button\s*\{[^}]*border-radius:\s*999px;/s);
+  });
+
+  it("keeps the desktop save action flat and visually consistent with primary buttons", () => {
+    const send =
+      styles.match(
+        /\.inkprint-view \.zss-app button\.zss-send-button\s*\{([^}]*)\}/s,
+      )?.[1] ?? "";
+    const disabled =
+      styles.match(
+        /\.inkprint-view \.zss-app button\.zss-send-button:disabled\s*\{([^}]*)\}/s,
+      )?.[1] ?? "";
+
+    expect(send).toContain("border-radius: 10px;");
+    expect(send).toContain("background: var(--interactive-accent);");
+    expect(send).toContain("background-image: none;");
+    expect(send).toContain("box-shadow: none;");
+    expect(send).toContain("backdrop-filter: none;");
+    expect(disabled).toContain("border-color: transparent;");
+    expect(disabled).toContain("box-shadow: none;");
   });
 
   it("can disable the glass treatment through user and system preferences", () => {

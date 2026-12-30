@@ -96,10 +96,14 @@
 }
 
 .zss-body {
+  width: min(100%, 1120px);
   min-height: 0;
   display: grid;
   grid-template-columns: var(--zss-sidebar-width) minmax(0, 1fr);
-  transition: grid-template-columns 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  margin-inline: auto;
+  transition:
+    grid-template-columns 220ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .zss-sidebar {
@@ -111,16 +115,10 @@
   padding: 14px 12px 10px;
   overflow: hidden auto;
   border-right: 1px solid var(--zss-glass-border);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--background-secondary) 84%, transparent),
-    color-mix(in srgb, var(--background-primary) 76%, transparent)
-  );
-  box-shadow:
-    inset -1px 0 0 var(--zss-glass-highlight),
-    10px 0 32px color-mix(in srgb, var(--zss-glass-shadow) 42%, transparent);
-  backdrop-filter: var(--zss-glass-filter);
-  -webkit-backdrop-filter: var(--zss-glass-filter);
+  background: var(--background-primary);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   scrollbar-width: none;
   transition:
     opacity 160ms ease,
@@ -247,11 +245,15 @@ button.zss-nav-item.is-active {
 }
 
 button.zss-nav-item.is-active {
-  color: var(--zss-text);
-  background: var(--zss-glass-control);
-  border-color: var(--zss-glass-border);
-  box-shadow: var(--zss-selection-shadow);
-  font-weight: var(--font-semibold);
+  color: var(--text-accent);
+  background: color-mix(
+    in srgb,
+    var(--background-modifier-hover) 88%,
+    var(--interactive-accent) 12%
+  );
+  border-color: transparent;
+  box-shadow: none;
+  font-weight: var(--font-medium);
 }
 
 button.zss-nav-item.is-active::before {
@@ -259,16 +261,17 @@ button.zss-nav-item.is-active::before {
   position: absolute;
   top: 50%;
   left: 3px;
-  width: 3px;
-  height: 16px;
+  width: 2px;
+  height: 20px;
   border-radius: 999px;
-  background: var(--interactive-accent);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--interactive-accent) 34%, transparent);
+  background: currentColor;
+  opacity: 0.72;
+  box-shadow: none;
   transform: translateY(-50%);
 }
 
 button.zss-nav-item.is-active > span:first-child {
-  color: var(--text-accent);
+  color: inherit;
 }
 
 button.zss-nav-item:focus-visible,
@@ -475,6 +478,7 @@ button.zss-trash-button:focus-visible {
 }
 
 .zss-app.is-sidebar-collapsed .zss-body {
+  width: 100%;
   grid-template-columns: 0 minmax(0, 1fr);
 }
 
@@ -540,59 +544,68 @@ button.zss-trash-button:focus-visible {
   line-height: 1.45;
 }
 
-.zss-primary-button {
-  min-height: 38px;
+.inkprint-view .zss-app button.zss-primary-button,
+.inkprint-view .zss-app button.zss-primary-button.mod-cta {
+  min-height: 36px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 7px 12px;
-  border: 1px solid var(--zss-glass-action-rim);
-  border-radius: 12px;
-  background-color: color-mix(in srgb, var(--interactive-accent) 88%, transparent);
-  background-image: var(--zss-glass-action-sheen);
+  padding: 0 13px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--interactive-accent);
+  background-image: none;
   color: var(--text-on-accent);
-  box-shadow:
-    inset 0 2px 1px -1px rgb(255 255 255 / 38%),
-    inset 0 -2px 1px -1px rgb(0 0 0 / 18%),
-    0 5px 14px color-mix(in srgb, var(--interactive-accent) 22%, transparent);
-  backdrop-filter: var(--zss-glass-filter);
-  -webkit-backdrop-filter: var(--zss-glass-filter);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   cursor: pointer;
   font-weight: var(--font-medium);
+  line-height: 1;
+  white-space: nowrap;
   transition:
     background-color 140ms ease,
-    box-shadow 140ms ease,
     transform 140ms ease;
 }
 
-.zss-primary-button:hover:not(:disabled) {
-  background-color: color-mix(
-    in srgb,
-    var(--interactive-accent-hover, var(--interactive-accent)) 92%,
-    transparent
-  );
-  box-shadow:
-    inset 0 2px 1px -1px rgb(255 255 255 / 42%),
-    inset 0 -2px 1px -1px rgb(0 0 0 / 18%),
-    0 7px 18px color-mix(in srgb, var(--interactive-accent) 28%, transparent);
+.inkprint-view .zss-app button.zss-primary-button:hover:not(:disabled),
+.inkprint-view .zss-app button.zss-primary-button.mod-cta:hover:not(:disabled) {
+  background-color: var(--interactive-accent-hover, var(--interactive-accent));
+  box-shadow: none;
 }
 
-.zss-primary-button:active:not(:disabled) {
-  transform: translateY(1px) scale(0.985);
-  box-shadow:
-    inset 0 1px 3px rgb(0 0 0 / 22%),
-    0 2px 7px color-mix(in srgb, var(--interactive-accent) 18%, transparent);
+.inkprint-view .zss-app button.zss-primary-button:active:not(:disabled),
+.inkprint-view .zss-app button.zss-primary-button.mod-cta:active:not(:disabled) {
+  background-color: color-mix(in srgb, var(--interactive-accent) 88%, var(--text-normal));
+  box-shadow: none;
+  transform: scale(0.98);
 }
 
-.zss-primary-button:focus-visible {
+.inkprint-view .zss-app button.zss-primary-button:focus-visible,
+.inkprint-view .zss-app button.zss-primary-button.mod-cta:focus-visible {
   outline: 2px solid var(--background-modifier-border-focus);
   outline-offset: 2px;
 }
 
-.zss-primary-button svg {
+.zss-primary-button-icon {
   width: 16px;
   height: 16px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.zss-primary-button-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.zss-primary-button-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .zss-vault-content {
@@ -1573,7 +1586,7 @@ button.zss-tool-button {
   height: 16px;
 }
 
-.zss-send-button {
+.inkprint-view .zss-app button.zss-send-button {
   min-width: 0;
   width: max-content;
   max-width: max-content;
@@ -1583,50 +1596,38 @@ button.zss-tool-button {
   justify-content: center;
   gap: 6px;
   flex: 0 0 auto;
-  padding: 5px 13px;
-  border: 1px solid var(--zss-glass-action-rim);
-  border-radius: 999px;
-  background-color: color-mix(in srgb, var(--interactive-accent) 88%, transparent);
-  background-image: var(--zss-glass-action-sheen);
+  padding: 0 13px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--interactive-accent);
+  background-image: none;
   color: var(--text-on-accent);
-  box-shadow:
-    inset 0 2px 1px -1px rgb(255 255 255 / 38%),
-    inset 0 -2px 1px -1px rgb(0 0 0 / 18%),
-    0 5px 14px color-mix(in srgb, var(--interactive-accent) 24%, transparent);
-  backdrop-filter: var(--zss-glass-filter);
-  -webkit-backdrop-filter: var(--zss-glass-filter);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   cursor: pointer;
   font-size: 11.5px;
   font-weight: var(--font-medium);
   white-space: nowrap;
   transition:
     background-color 140ms ease,
-    box-shadow 140ms ease,
     transform 140ms ease;
 }
 
-.zss-send-button:hover:not(:disabled) {
-  background-color: color-mix(
-    in srgb,
-    var(--interactive-accent-hover, var(--interactive-accent)) 92%,
-    transparent
-  );
-  box-shadow:
-    inset 0 2px 1px -1px rgb(255 255 255 / 42%),
-    inset 0 -2px 1px -1px rgb(0 0 0 / 18%),
-    0 7px 18px color-mix(in srgb, var(--interactive-accent) 30%, transparent);
+.inkprint-view .zss-app button.zss-send-button:hover:not(:disabled) {
+  background-color: var(--interactive-accent-hover, var(--interactive-accent));
+  box-shadow: none;
 }
 
-.zss-send-button:active:not(:disabled) {
-  transform: translateY(1px) scale(0.985);
-  box-shadow:
-    inset 0 1px 3px rgb(0 0 0 / 22%),
-    0 2px 7px color-mix(in srgb, var(--interactive-accent) 20%, transparent);
+.inkprint-view .zss-app button.zss-send-button:active:not(:disabled) {
+  background-color: color-mix(in srgb, var(--interactive-accent) 88%, var(--text-normal));
+  box-shadow: none;
+  transform: scale(0.98);
 }
 
-.zss-send-button:disabled {
-  border: 1px solid color-mix(in srgb, var(--zss-border) 72%, transparent);
-  background-color: color-mix(in srgb, var(--background-secondary) 86%, transparent);
+.inkprint-view .zss-app button.zss-send-button:disabled {
+  border-color: transparent;
+  background: transparent;
   background-image: none;
   color: var(--zss-faint);
   box-shadow: none;
@@ -1643,13 +1644,13 @@ button.zss-tool-button {
 }
 
 .zss-send-icon svg {
-  width: 17px;
-  height: 17px;
+  width: 15px;
+  height: 15px;
 }
 
 .zss-tool-button:focus-visible,
 .zss-composer-tag:focus-visible,
-.zss-send-button:focus-visible {
+.inkprint-view .zss-app button.zss-send-button:focus-visible {
   outline: 2px solid var(--background-modifier-border-focus);
   outline-offset: 2px;
 }
@@ -2596,11 +2597,12 @@ button.zss-tool-button {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  min-width: 0;
   color: var(--zss-muted);
   font-size: 11px;
 }
 
-.zss-entry-meta > span {
+.zss-entry-meta-label {
   color: var(--zss-faint);
   font-size: 9px;
   font-weight: var(--font-medium);
@@ -2616,6 +2618,15 @@ button.zss-tool-button {
 
 .zss-entry-edited {
   color: var(--zss-faint);
+}
+
+.zss-entry-meta-end {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  margin-inline-start: auto;
 }
 
 .zss-entry-body {
@@ -2719,31 +2730,61 @@ button.zss-tool-button {
 
 .zss-entry-actions {
   display: flex;
-  justify-content: flex-start;
+  align-items: center;
+  justify-content: flex-end;
   gap: 2px;
   opacity: 0;
+  pointer-events: none;
   transition: opacity 120ms ease;
 }
 
 .zss-entry:hover .zss-entry-actions,
 .zss-entry:focus-within .zss-entry-actions {
   opacity: 1;
+  pointer-events: auto;
 }
 
 .zss-entry-action {
-  min-height: 26px;
-  padding: 3px 7px;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
   border: 0;
   border-radius: 8px;
   background: transparent;
   color: var(--zss-faint);
   cursor: pointer;
-  font-size: 10.5px;
+  box-shadow: none;
 }
 
 .zss-entry-action:hover {
-  background: color-mix(in srgb, var(--text-normal) 8%, transparent);
+  background: var(--background-modifier-hover);
   color: var(--text-normal);
+}
+
+.zss-entry-action:active {
+  transform: scale(0.94);
+}
+
+.zss-entry-action:focus-visible {
+  outline: 2px solid var(--background-modifier-border-focus);
+  outline-offset: 1px;
+}
+
+.zss-entry-action-icon {
+  width: 16px;
+  height: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.zss-entry-action-icon svg {
+  width: 15px;
+  height: 15px;
 }
 
 .zss-goal-heatmap {
@@ -4133,10 +4174,14 @@ button.zss-relation-picker-item:focus-visible {
 
 /* Desktop selections use neutral translucent elevation instead of colored blocks. */
 .inkprint-view button.zss-nav-item.is-active {
-  background: var(--zss-glass-control);
-  color: var(--zss-text);
-  border-color: var(--zss-glass-border);
-  box-shadow: var(--zss-selection-shadow);
+  background: color-mix(
+    in srgb,
+    var(--background-modifier-hover) 88%,
+    var(--interactive-accent) 12%
+  );
+  color: var(--text-accent);
+  border-color: transparent;
+  box-shadow: none;
 }
 
 .inkprint-view button.zss-sidebar-tag.is-active,
@@ -4519,8 +4564,9 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
     height: 21px;
   }
 
-  .zss-mobile-composer-panel .zss-send-button,
-  .zss-mobile-composer-panel .zss-send-button:hover:not(:disabled) {
+  .inkprint-view .zss-app .zss-mobile-composer-panel button.zss-send-button,
+  .inkprint-view .zss-app .zss-mobile-composer-panel
+    button.zss-send-button:hover:not(:disabled) {
     position: relative;
     isolation: isolate;
     width: 58px;
@@ -4536,7 +4582,7 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
     -webkit-backdrop-filter: none;
   }
 
-  .zss-mobile-composer-panel .zss-send-button::before {
+  .inkprint-view .zss-app .zss-mobile-composer-panel button.zss-send-button::before {
     content: "";
     position: absolute;
     top: 50%;
@@ -4558,7 +4604,8 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
       box-shadow 140ms ease;
   }
 
-  .zss-mobile-composer-panel .zss-send-button:hover:not(:disabled)::before {
+  .inkprint-view .zss-app .zss-mobile-composer-panel
+    button.zss-send-button:hover:not(:disabled)::before {
     background-color: color-mix(
       in srgb,
       var(--interactive-accent-hover, var(--interactive-accent)) 92%,
@@ -4566,7 +4613,8 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
     );
   }
 
-  .zss-mobile-composer-panel .zss-send-button:disabled::before {
+  .inkprint-view .zss-app .zss-mobile-composer-panel
+    button.zss-send-button:disabled::before {
     border-color: color-mix(in srgb, var(--zss-border) 72%, transparent);
     background-color: color-mix(in srgb, var(--background-secondary) 86%, transparent);
     background-image: none;
@@ -4759,7 +4807,7 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .zss-primary-button,
+  .inkprint-view .zss-app button.zss-primary-button,
   .zss-task-empty .zss-text-button {
     min-height: 44px;
   }
@@ -4835,8 +4883,9 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
 
   .zss-entry-actions {
     align-items: center;
-    gap: 18px;
+    gap: 0;
     opacity: 1;
+    pointer-events: auto;
   }
 
   .zss-timeline {
@@ -4862,7 +4911,7 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
     font-size: 12px;
   }
 
-  .zss-entry-meta > span {
+  .zss-entry-meta-label {
     font-size: 10px;
     letter-spacing: 0.03em;
   }
@@ -4881,25 +4930,26 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
   }
 
   .zss-entry button.zss-entry-action {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
     min-height: 44px;
-    padding: 8px 0;
+    display: inline-grid;
+    place-items: center;
+    padding: 0;
     border: 0;
-    border-radius: 0;
+    border-radius: 10px;
     background: transparent;
     box-shadow: none;
     color: var(--zss-muted);
-    font-size: 12px;
-    line-height: 1.2;
-    white-space: nowrap;
   }
 
   .zss-entry button.zss-entry-action:hover,
   .zss-entry button.zss-entry-action:focus-visible {
-    background: transparent;
+    background: var(--background-modifier-hover);
     box-shadow: none;
     color: var(--text-normal);
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    text-decoration: none;
   }
 
   .zss-entry-expand {
@@ -5191,7 +5241,7 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
   }
 
   .zss-sidebar {
-    background: var(--background-secondary);
+    background: var(--background-primary);
     box-shadow: none;
   }
 
@@ -5231,7 +5281,7 @@ body.inkprint-mobile-composer-open .mobile-navbar.inkprint-mobile-navbar-compact
 }
 
 .zss-app.is-reduce-transparency .zss-sidebar {
-  background: var(--background-secondary);
+  background: var(--background-primary);
   box-shadow: none;
 }
 

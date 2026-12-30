@@ -10,6 +10,7 @@ import {
 import type { FolderSummary } from "../services/VaultFolderService";
 import type { AppShell } from "./AppShell";
 import { FolderRenameModal } from "./FolderRenameModal";
+import { setPrimaryButtonContent } from "./PrimaryButton";
 import { getIntlLocale, t } from "../i18n";
 
 export class VaultPage {
@@ -96,9 +97,9 @@ export class VaultPage {
     const actions = head.createDiv({ cls: "zss-vault-actions" });
     const add = actions.createEl("button", {
       cls: "zss-primary-button",
-      text: t("vault.newNote"),
       attr: { type: "button" },
     });
+    setPrimaryButtonContent(add, t("vault.newNote"));
     add.addEventListener("click", () => void this.createNote(summary.folder));
     if (!summary.folder.isRoot()) {
       const rename = actions.createEl("button", {

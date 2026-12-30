@@ -31,6 +31,7 @@ import {
   type CalendarDay,
 } from "./CalendarMonth";
 import { Composer } from "./Composer";
+import { createEntryActionButton } from "./EntryActionButton";
 import { FutureTaskModal } from "./FutureTaskModal";
 import { getJournalLayout } from "./JournalLayout";
 import { LongformModal } from "./LongformModal";
@@ -480,7 +481,65 @@ export class JournalPage {
           : entry.kind === "longform-ref"
             ? t("journal.longformMeta")
             : this.settings.entryMetaLabel;
-      if (metaLabel) meta.createSpan({ text: metaLabel });
+      const metaEnd = meta.createDiv({ cls: "zss-entry-meta-end" });
+      if (metaLabel) {
+        metaEnd.createSpan({
+          cls: "zss-entry-meta-label",
+          text: metaLabel,
+        });
+      }
+      const actions = metaEnd.createDiv({ cls: "zss-entry-actions" });
+      if (
+        entry.source !== "legacy" &&
+        this.selectedDateKey === dateKey(new Date()) &&
+        entry.kind !== "longform-ref"
+      ) {
+        createEntryActionButton(actions, {
+          icon: "pencil",
+          label: t("journal.edit"),
+          onSelect: () => {
+            this.composer?.beginEdit(entry.entryId, entry.body);
+            this.scrollComposerIntoView();
+          },
+        });
+      }
+      createEntryActionButton(actions, {
+        icon: "image",
+        label: t("journal.shareImage"),
+        onSelect: () => this.shareEntry(entry),
+      });
+      if (entry.source !== "legacy") {
+        const dailyPath = this.shell.options.services.daily.pathForDate(
+          this.selectedDateKey,
+        );
+        const target = {
+          path: dailyPath.replace(/\.md$/i, ""),
+          blockId: entry.blockId,
+        };
+        const incoming = this.shell.options.services.relations.getReferrers(target);
+        const outgoing = this.shell.options.services.relations.getOutgoing(entry.entryId);
+        const relationLabel =
+          incoming.length || outgoing.length
+            ? t("journal.relationsCount", {
+                count: incoming.length + outgoing.length,
+              })
+            : t("journal.viewRelations");
+        createEntryActionButton(actions, {
+          icon: "link-2",
+          label: relationLabel,
+          onSelect: () => {
+            this.relationPanel.openEntry({
+              title: `${this.selectedDateKey} · ${
+                entry.createdAt.match(/T(\d{2}:\d{2})/)?.[1] ?? ""
+              }`,
+              subtitle: t("relationPicker.daily"),
+              body: entry.body,
+              incoming,
+              outgoing,
+            });
+          },
+        });
+      }
       const body = stripEntryTags(entry.body, entry.tags);
       if (body) {
         const bodyEl = item.createDiv({ cls: "zss-entry-body markdown-rendered" });
@@ -520,60 +579,6 @@ export class JournalPage {
       if (entry.tags.length) {
         const tags = item.createDiv({ cls: "zss-entry-tags" });
         entry.tags.forEach((tag) => tags.createSpan({ text: `#${tag}` }));
-      }
-      const actions = item.createDiv({ cls: "zss-entry-actions" });
-      if (
-        entry.source !== "legacy" &&
-        this.selectedDateKey === dateKey(new Date()) &&
-        entry.kind !== "longform-ref"
-      ) {
-        const editButton = actions.createEl("button", {
-          cls: "zss-entry-action",
-          text: t("journal.edit"),
-          attr: { type: "button" },
-        });
-        editButton.addEventListener("click", () => {
-          this.composer?.beginEdit(entry.entryId, entry.body);
-          this.scrollComposerIntoView();
-        });
-      }
-      const shareButton = actions.createEl("button", {
-        cls: "zss-entry-action",
-        text: t("journal.shareImage"),
-        attr: { type: "button" },
-      });
-      shareButton.addEventListener("click", () => void this.shareEntry(entry));
-
-      if (entry.source !== "legacy") {
-        const dailyPath = this.shell.options.services.daily.pathForDate(
-          this.selectedDateKey,
-        );
-        const target = {
-          path: dailyPath.replace(/\.md$/i, ""),
-          blockId: entry.blockId,
-        };
-        const incoming = this.shell.options.services.relations.getReferrers(target);
-        const outgoing = this.shell.options.services.relations.getOutgoing(entry.entryId);
-        const relationButton = actions.createEl("button", {
-          cls: "zss-entry-action",
-          text: incoming.length || outgoing.length
-            ? t("journal.relationsCount", {
-                count: incoming.length + outgoing.length,
-              })
-            : t("journal.viewRelations"),
-          attr: { type: "button" },
-        });
-        relationButton.addEventListener("click", () => {
-          this.relationPanel.openEntry({
-            title: `${this.selectedDateKey} · ${
-              entry.createdAt.match(/T(\d{2}:\d{2})/)?.[1] ?? ""
-            }`,
-            subtitle: t("relationPicker.daily"),
-            body: entry.body,
-            incoming,
-            outgoing,
-          });
-        });
       }
     }
   }

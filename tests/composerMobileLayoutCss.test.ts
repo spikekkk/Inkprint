@@ -93,10 +93,10 @@ describe("composer mobile toolbar layout", () => {
       /\.zss-mobile-composer-panel button\.zss-composer-tag\s*\{[^}]*min-height:\s*28px;/s,
     );
     expect(styles).toMatch(
-      /\.zss-mobile-composer-panel \.zss-send-button,[\s\S]*?\{[^}]*width:\s*58px;[^}]*height:\s*44px;[^}]*border-radius:\s*22px;/s,
+      /\.zss-mobile-composer-panel button\.zss-send-button,[\s\S]*?\{[^}]*width:\s*58px;[^}]*height:\s*44px;[^}]*border-radius:\s*22px;/s,
     );
     expect(styles).toMatch(
-      /\.zss-mobile-composer-panel \.zss-send-button::before\s*\{[^}]*width:\s*58px;[^}]*height:\s*36px;[^}]*border-radius:\s*18px;/s,
+      /\.zss-mobile-composer-panel button\.zss-send-button::before\s*\{[^}]*width:\s*58px;[^}]*height:\s*36px;[^}]*border-radius:\s*18px;/s,
     );
     expect(editor).toContain("border-radius: 16px;");
   });
